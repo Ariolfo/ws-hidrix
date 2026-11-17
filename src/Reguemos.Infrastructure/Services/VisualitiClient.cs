@@ -118,7 +118,7 @@ public partial class VisualitiClient : IVisualitiClient
                 timeZoneId,
                 cancellationToken);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             // Visualiti caído / 503 → vacío (no_data) en lugar de 500 al cliente.
             _logger.LogWarning(
@@ -174,7 +174,7 @@ public partial class VisualitiClient : IVisualitiClient
 
             return parsed;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "Error consultando Visualiti /api/devices");
             return [];
@@ -221,7 +221,7 @@ public partial class VisualitiClient : IVisualitiClient
             _cache.SetStationSensors(stationId, parsed, MetaTtl);
             return parsed;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "Error consultando sensores Visualiti estación {Station}", stationId);
             return null;
@@ -274,7 +274,7 @@ public partial class VisualitiClient : IVisualitiClient
             _cache.SetHardware(stationId, parsed, MetaTtl);
             return parsed;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "Error consultando hardware Visualiti estación {Station}", stationId);
             return null;
@@ -359,7 +359,7 @@ public partial class VisualitiClient : IVisualitiClient
                 stationNum);
             return sliced;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(
                 ex,

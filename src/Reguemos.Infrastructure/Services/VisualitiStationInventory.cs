@@ -61,7 +61,8 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
                     return built;
                 }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException
+                || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogWarning(ex, "Error construyendo inventario Visualiti");
             }
@@ -138,12 +139,25 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
     {
         localBySerial.TryGetValue(device.Serial, out var local);
 
-        var sensorsTask = _visualiti.GetStationSensorsAsync(device.StationId, cancellationToken);
-        var hardwareTask = _visualiti.GetHardwareStatusAsync(device.StationId, cancellationToken);
-        await Task.WhenAll(sensorsTask, hardwareTask).ConfigureAwait(false);
-
-        var liveSensors = sensorsTask.Result;
-        var hardware = hardwareTask.Result;
+        VisualitiStationSensors? liveSensors = null;
+        VisualitiHardwareStatus? hardware = null;
+        try
+        {
+            var sensorsTask = _visualiti.GetStationSensorsAsync(device.StationId, cancellationToken);
+            var hardwareTask = _visualiti.GetHardwareStatusAsync(device.StationId, cancellationToken);
+            await Task.WhenAll(sensorsTask, hardwareTask).ConfigureAwait(false);
+            liveSensors = sensorsTask.Result;
+            hardware = hardwareTask.Result;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException
+            || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "Visualiti no enriqueció la estación {Station} ({Serial}); se usan datos locales",
+                device.StationId,
+                device.Serial);
+        }
 
         var channelCount = liveSensors?.Channels.Count > 0
             ? liveSensors.Channels.Count
