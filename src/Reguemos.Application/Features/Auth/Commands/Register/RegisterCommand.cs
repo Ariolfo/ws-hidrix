@@ -28,6 +28,9 @@ public class RegisterCommand : IRequest<AuthDto>
 
     /// <summary>Ciudad.</summary>
     public string City { get; set; } = string.Empty;
+
+    /// <summary>Proyecto activo al que queda vinculado el agricultor.</summary>
+    public int ProjectId { get; set; }
 }
 
 /// <summary>
@@ -44,6 +47,7 @@ public class RegisterCommandValidator : AbstractValidator<RegisterCommand>
         RuleFor(x => x.Country).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Department).NotEmpty().MaximumLength(150);
         RuleFor(x => x.City).NotEmpty().MaximumLength(150);
+        RuleFor(x => x.ProjectId).GreaterThan(0).WithMessage("Seleccione un proyecto.");
     }
 }
 
@@ -56,18 +60,21 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthDto>
     private readonly IGeoResolver _geoResolver;
     private readonly IJwtTokenService _jwt;
     private readonly IAuthSettings _authSettings;
+    private readonly IStationAssignmentService _assignments;
 
     /// <summary>Inicializa el handler.</summary>
     public RegisterCommandHandler(
         IIdentityService identity,
         IGeoResolver geoResolver,
         IJwtTokenService jwt,
-        IAuthSettings authSettings)
+        IAuthSettings authSettings,
+        IStationAssignmentService assignments)
     {
         _identity = identity;
         _geoResolver = geoResolver;
         _jwt = jwt;
         _authSettings = authSettings;
+        _assignments = assignments;
     }
 
     /// <summary>Ejecuta el registro.</summary>
@@ -88,12 +95,18 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthDto>
             throw new AppException(ex.Message);
         }
 
+        if (!await _assignments.IsProjectOpenAsync(request.ProjectId, cancellationToken))
+        {
+            throw new AppException("Seleccione un proyecto activo.");
+        }
+
         var emailConfirmed = !_authSettings.RequiresPendingEmailConfirmation();
         var result = await _identity.RegisterAsync(
             request.Email.Trim().ToLowerInvariant(),
             request.Password,
             request.Name.Trim(),
             location.CiuId,
+            request.ProjectId,
             emailConfirmed,
             cancellationToken);
 

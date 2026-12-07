@@ -104,7 +104,10 @@ public static class DependencyInjection
         // Repositories and application services
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IGeoRepository, GeoRepository>();
+        services.AddScoped<IGeoCountryLocator, GeoCountryLocator>();
         services.AddScoped<ISensorCatalogService, SensorCatalogService>();
+        services.AddScoped<IStationAssignmentService, StationAssignmentService>();
+        services.AddHostedService<ProjectRetentionHostedService>();
         services.AddScoped<ICropCatalogService, CropCatalogService>();
         services.AddScoped<IIrrigationCalculationService, IrrigationCalculationService>();
         services.AddScoped<IIrrigationEventNoteService, IrrigationEventNoteService>();

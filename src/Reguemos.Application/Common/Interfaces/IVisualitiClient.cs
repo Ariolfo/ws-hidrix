@@ -78,6 +78,9 @@ public sealed class VisualitiHardwareStatus
 
     /// <summary>Conectividad textual (online/offline).</summary>
     public string? Connectivity { get; init; }
+
+    /// <summary>Id de red Visualiti (payload.estacion.redVisualiti_id).</summary>
+    public int? NetworkId { get; init; }
 }
 
 /// <summary>

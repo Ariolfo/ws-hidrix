@@ -210,7 +210,7 @@ public class VisualitiParseTests
           "estado_sensores": { "estado": "bueno" },
           "conectividad_estacion": { "estado": "online", "online": true },
           "coordenadas_estacion": { "latitud": "4.52249", "longitud": "-76.07792" },
-          "payload": { "estacion": { "nombre": "SUELO M316" } }
+          "payload": { "estacion": { "nombre": "SUELO M316", "redVisualiti_id": 30 } }
         }
         """;
         using var doc = JsonDocument.Parse(json);
@@ -220,15 +220,25 @@ public class VisualitiParseTests
         hw.Longitude.Should().BeApproximately(-76.07792, 0.0001);
         hw.Online.Should().BeTrue();
         hw.Connectivity.Should().Be("online");
+        hw.NetworkId.Should().Be(30);
     }
 
     [Theory]
-    [InlineData(316, "America/Bogota")]
-    [InlineData(333, "America/Guayaquil")]
-    [InlineData(325, "America/Tegucigalpa")]
-    public void CountryTimeZoneResolver_MapsStationIds(int stationId, string expected)
+    [InlineData(4.52457, -76.07748, "Colombia")]
+    [InlineData(0.90, -77.80, "Colombia")]
+    [InlineData(3.51291, -76.31279, "Colombia")]
+    [InlineData(-1.17272, -80.39336, "Ecuador")]
+    [InlineData(14.01, -87.00316, "Honduras")]
+    public void CountryAreaMatcher_UsesCoordinateBoxes(double lat, double lng, string expected)
     {
-        CountryTimeZoneResolver.ResolveForStation(stationId).Should().Be(expected);
+        var areas = new List<CountryArea>
+        {
+            new() { Id = 218, Name = "Ecuador", TimeZoneId = "America/Guayaquil", LatMin = -5.2, LatMax = 0.55, LngMin = -81.5, LngMax = -75 },
+            new() { Id = 170, Name = "Colombia", TimeZoneId = "America/Bogota", LatMin = 0.55, LatMax = 12.85, LngMin = -79.2, LngMax = -66.7 },
+            new() { Id = 340, Name = "Honduras", TimeZoneId = "America/Tegucigalpa", LatMin = 12.85, LatMax = 16.6, LngMin = -89.6, LngMax = -83 },
+        };
+
+        CountryAreaMatcher.Match(lat, lng, areas)!.Name.Should().Be(expected);
     }
 
     [Theory]

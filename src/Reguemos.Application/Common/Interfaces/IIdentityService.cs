@@ -17,6 +17,7 @@ public interface IIdentityService
         string password,
         string displayName,
         int? ciuId,
+        int projectId,
         bool emailConfirmed = true,
         CancellationToken ct = default);
 

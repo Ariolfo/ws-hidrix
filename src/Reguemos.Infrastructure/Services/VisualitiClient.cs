@@ -24,6 +24,7 @@ public partial class VisualitiClient : IVisualitiClient
     private readonly VisualitiOptions _options;
     private readonly ILogger<VisualitiClient> _logger;
     private readonly IVisualitiMoistureCache _cache;
+    private readonly IGeoCountryLocator _countries;
 
     /// <summary>
     /// Inicializa el cliente Visualiti.
@@ -32,12 +33,14 @@ public partial class VisualitiClient : IVisualitiClient
         HttpClient http,
         IOptions<VisualitiOptions> options,
         ILogger<VisualitiClient> logger,
-        IVisualitiMoistureCache cache)
+        IVisualitiMoistureCache cache,
+        IGeoCountryLocator countries)
     {
         _http = http;
         _options = options.Value;
         _logger = logger;
         _cache = cache;
+        _countries = countries;
     }
 
     private string ApiBase => _options.ResolveApiUrl();
@@ -462,19 +465,27 @@ public partial class VisualitiClient : IVisualitiClient
         return ParsePayload(doc.RootElement, stationNum, timeZoneId);
     }
 
-    private Task<string> ResolveTimeZoneForSerialAsync(
+    private async Task<string> ResolveTimeZoneForSerialAsync(
         string sensorSerial,
         CancellationToken cancellationToken)
     {
-        _ = cancellationToken;
         var (physical, _) = SensorCatalog.SplitLogicalId(sensorSerial);
         var station = ParseVisualitiStationId(physical);
-        if (station is int n)
+        if (station is not int stationId)
         {
-            return Task.FromResult(CountryTimeZoneResolver.ResolveForStation(n));
+            return CountryTimeZoneResolver.DefaultTimeZoneId;
         }
 
-        return Task.FromResult(CountryTimeZoneResolver.DefaultTimeZoneId);
+        var hardware = await GetHardwareStatusAsync(stationId, cancellationToken).ConfigureAwait(false);
+        if (hardware?.Latitude is not double lat || hardware.Longitude is not double lng)
+        {
+            return CountryTimeZoneResolver.DefaultTimeZoneId;
+        }
+
+        var country = await _countries.LocateAsync(lat, lng, cancellationToken).ConfigureAwait(false);
+        return string.IsNullOrWhiteSpace(country?.TimeZoneId)
+            ? CountryTimeZoneResolver.DefaultTimeZoneId
+            : country.TimeZoneId;
     }
 
     /// <summary>
@@ -737,11 +748,16 @@ public partial class VisualitiClient : IVisualitiClient
         }
 
         string? stationName = null;
+        int? networkId = null;
         if (root.TryGetProperty("payload", out var payload) &&
-            payload.TryGetProperty("estacion", out var estacion) &&
-            estacion.TryGetProperty("nombre", out var nombre))
+            payload.TryGetProperty("estacion", out var estacion))
         {
-            stationName = nombre.GetString();
+            if (estacion.TryGetProperty("nombre", out var nombre))
+            {
+                stationName = nombre.GetString();
+            }
+
+            networkId = TryReadInt(estacion, "redVisualiti_id");
         }
 
         return new VisualitiHardwareStatus
@@ -753,6 +769,24 @@ public partial class VisualitiClient : IVisualitiClient
             Online = online,
             SensorState = sensorState,
             Connectivity = connectivity,
+            NetworkId = networkId,
+        };
+    }
+
+    private static int? TryReadInt(JsonElement parent, string property)
+    {
+        if (!parent.TryGetProperty(property, out var el))
+        {
+            return null;
+        }
+
+        return el.ValueKind switch
+        {
+            JsonValueKind.Number => el.TryGetInt32(out var n) ? n : null,
+            JsonValueKind.String => int.TryParse(el.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+                ? parsed
+                : null,
+            _ => null,
         };
     }
 

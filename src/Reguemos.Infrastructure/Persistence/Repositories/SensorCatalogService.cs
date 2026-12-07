@@ -15,12 +15,17 @@ public sealed class SensorCatalogService : ISensorCatalogService
 {
     private readonly ReguemosDbContext _db;
     private readonly IVisualitiClient _visualiti;
+    private readonly IGeoCountryLocator _countries;
 
     /// <summary>Inicializa el servicio.</summary>
-    public SensorCatalogService(ReguemosDbContext db, IVisualitiClient visualiti)
+    public SensorCatalogService(
+        ReguemosDbContext db,
+        IVisualitiClient visualiti,
+        IGeoCountryLocator countries)
     {
         _db = db;
         _visualiti = visualiti;
+        _countries = countries;
     }
 
     /// <inheritdoc />
@@ -53,10 +58,15 @@ public sealed class SensorCatalogService : ISensorCatalogService
 
         if (devices.Count == 0)
         {
-            return metas
-                .OrderBy(m => InferCountry(m.SensNombre) ?? string.Empty)
-                .ThenBy(m => m.SensNombre)
-                .Select(m => ToDto(m))
+            var fallback = new List<CatalogSensorDto>();
+            foreach (var meta in metas.OrderBy(m => m.SensNombre))
+            {
+                fallback.Add(await ApplyCountryAsync(ToDto(meta), cancellationToken));
+            }
+
+            return fallback
+                .OrderBy(m => m.CountryName)
+                .ThenBy(m => m.Name)
                 .ToList();
         }
 
@@ -72,13 +82,13 @@ public sealed class SensorCatalogService : ISensorCatalogService
                 meta = await EnsureMetaAsync(device.Serial, cancellationToken);
             }
 
-            result.Add(ToDtoFromDevice(device, meta));
+            result.Add(await ApplyCountryAsync(ToDtoFromDevice(device, meta), cancellationToken));
         }
 
         // Metadatos huérfanos (serial ya no en Visualiti) siguen visibles para CC/cultivo.
         foreach (var meta in metas.Where(m => !seen.Contains(m.SensNombre)).OrderBy(m => m.SensNombre))
         {
-            result.Add(ToDto(meta));
+            result.Add(await ApplyCountryAsync(ToDto(meta), cancellationToken));
         }
 
         return result;
@@ -99,10 +109,12 @@ public sealed class SensorCatalogService : ISensorCatalogService
             string.Equals(d.Serial, row.SensNombre, StringComparison.OrdinalIgnoreCase));
         if (device is not null)
         {
-            return await ToDtoFromVisualitiAsync(device, row, cancellationToken);
+            return await ApplyCountryAsync(
+                await ToDtoFromVisualitiAsync(device, row, cancellationToken),
+                cancellationToken);
         }
 
-        return ToDto(row);
+        return await ApplyCountryAsync(ToDto(row), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -305,7 +317,6 @@ public sealed class SensorCatalogService : ISensorCatalogService
 
     private static CatalogSensorDto ToDtoFromDevice(VisualitiDevice device, HidrtbSensorMeta meta)
     {
-        var country = InferCountry(device.Serial) ?? string.Empty;
         return new CatalogSensorDto
         {
             Id = meta.MetaId,
@@ -313,8 +324,8 @@ public sealed class SensorCatalogService : ISensorCatalogService
             DeviceName = string.IsNullOrWhiteSpace(device.DeviceName) ? null : device.DeviceName,
             NetworkId = 0,
             NetworkName = string.IsNullOrWhiteSpace(device.Origen) ? "Visualiti" : device.Origen,
-            CountryId = CountryIdFromName(country),
-            CountryName = country,
+            CountryId = 0,
+            CountryName = string.Empty,
             CropId = meta.CultId,
             CropName = meta.Cultivo?.CultNombre
                 ?? VisualitiStationInventory.InferCrop(device.DeviceName),
@@ -378,31 +389,29 @@ public sealed class SensorCatalogService : ISensorCatalogService
 
     private static PhysicalSensor ToPhysical(HidrtbSensorMeta s)
     {
-        var country = InferCountry(s.SensNombre);
         return new PhysicalSensor(
             s.SensNombre,
             "Visualiti",
             s.Cultivo?.CultNombre,
             s.SensFinca,
-            country,
+            null,
             null,
             null,
             SensorCatalog.DefaultChannels,
-            CountryIdFromName(country),
-            CountryTimeZoneResolver.ResolveForCountryName(country));
+            null,
+            null);
     }
 
     private static CatalogSensorDto ToDto(HidrtbSensorMeta s)
     {
-        var country = InferCountry(s.SensNombre) ?? string.Empty;
         return new CatalogSensorDto
         {
             Id = s.MetaId,
             Name = s.SensNombre,
             NetworkId = 0,
             NetworkName = "Visualiti",
-            CountryId = CountryIdFromName(country),
-            CountryName = country,
+            CountryId = 0,
+            CountryName = string.Empty,
             CropId = s.CultId,
             CropName = s.Cultivo?.CultNombre,
             Farm = s.SensFinca,
@@ -418,10 +427,33 @@ public sealed class SensorCatalogService : ISensorCatalogService
         return physical.ToUpperInvariant();
     }
 
-    private static string? InferCountry(string serial)
+    private async Task<CatalogSensorDto> ApplyCountryAsync(
+        CatalogSensorDto dto,
+        CancellationToken cancellationToken)
     {
-        var station = VisualitiClient.ParseVisualitiStationId(serial);
-        return station is int id ? VisualitiStationInventory.InferCountry(id) : null;
+        var station = VisualitiClient.ParseVisualitiStationId(dto.Name);
+        if (station is not int id)
+        {
+            return dto;
+        }
+
+        var hardware = await _visualiti.GetHardwareStatusAsync(id, cancellationToken);
+        if (hardware?.Latitude is not double lat || hardware.Longitude is not double lng)
+        {
+            return dto;
+        }
+
+        dto.Latitude ??= lat;
+        dto.Longitude ??= lng;
+        var country = await _countries.LocateAsync(lat, lng, cancellationToken);
+        if (country is null)
+        {
+            return dto;
+        }
+
+        dto.CountryId = country.Id;
+        dto.CountryName = country.Name;
+        return dto;
     }
 
     private static int CountryIdFromName(string? country) =>

@@ -15,6 +15,11 @@ public class HidrtbPaisConfiguration : IEntityTypeConfiguration<HidrtbPais>
         builder.Property(x => x.PaisId).HasColumnName("Pais_Id");
         builder.Property(x => x.PaisNombre).HasColumnName("Pais_Nombre").HasMaxLength(255).IsRequired();
         builder.Property(x => x.PaisEstado).HasColumnName("Pais_Estado").HasDefaultValue(2);
+        builder.Property(x => x.PaisLatMin).HasColumnName("Pais_LatMin").HasPrecision(9, 5);
+        builder.Property(x => x.PaisLatMax).HasColumnName("Pais_LatMax").HasPrecision(9, 5);
+        builder.Property(x => x.PaisLngMin).HasColumnName("Pais_LngMin").HasPrecision(9, 5);
+        builder.Property(x => x.PaisLngMax).HasColumnName("Pais_LngMax").HasPrecision(9, 5);
+        builder.Property(x => x.PaisZonaHoraria).HasColumnName("Pais_ZonaHoraria").HasMaxLength(64);
     }
 }
 

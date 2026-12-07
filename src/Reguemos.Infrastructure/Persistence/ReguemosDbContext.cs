@@ -43,6 +43,15 @@ public class ReguemosDbContext : IdentityDbContext<ApplicationUser, IdentityRole
     /// <summary>Notas de evento de riego.</summary>
     public DbSet<HidrtbNotaEventoRiego> NotasEventoRiego => Set<HidrtbNotaEventoRiego>();
 
+    /// <summary>Proyectos / grupos de estaciones.</summary>
+    public DbSet<HidrtbProyecto> Proyectos => Set<HidrtbProyecto>();
+
+    /// <summary>Estaciones asignadas a proyectos.</summary>
+    public DbSet<HidrtbProyectoEstacion> ProyectoEstaciones => Set<HidrtbProyectoEstacion>();
+
+    /// <summary>Estaciones asignadas a agricultores.</summary>
+    public DbSet<HidrtbUsuarioEstacion> UsuarioEstaciones => Set<HidrtbUsuarioEstacion>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

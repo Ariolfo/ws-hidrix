@@ -36,16 +36,6 @@ public static class CountryTimeZoneResolver
             ? tz
             : DefaultTimeZoneId;
 
-    /// <summary>Resuelve IANA tz desde el número de estación Visualiti (M###).</summary>
-    public static string ResolveForStation(int stationNum) =>
-        stationNum switch
-        {
-            >= 312 and <= 323 or 336 => "America/Bogota",
-            >= 333 and <= 335 => "America/Guayaquil",
-            >= 324 and <= 332 => "America/Tegucigalpa",
-            _ => DefaultTimeZoneId,
-        };
-
     /// <summary>Obtiene <see cref="TimeZoneInfo"/> tolerando ids desconocidos.</summary>
     public static TimeZoneInfo GetTimeZone(string timeZoneId)
     {

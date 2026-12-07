@@ -252,6 +252,11 @@ static async Task SeedAdminUserAsync(IServiceProvider services, IConfiguration c
     {
         await userManager.AddToRoleAsync(user, AppRoles.Admin);
     }
+
+    if (!await userManager.IsInRoleAsync(user, AppRoles.SuperUser))
+    {
+        await userManager.AddToRoleAsync(user, AppRoles.SuperUser);
+    }
 }
 
 /// <summary>

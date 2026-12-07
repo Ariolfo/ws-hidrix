@@ -28,15 +28,17 @@ public static class SensorMapper
     /// <summary>
     /// Formatea el nombre del sensor físico.
     /// </summary>
-    public static string FormatSensorName(PhysicalSensor sensor)
-    {
-        var cultivo = (sensor.Cultivo ?? string.Empty).Trim();
-        if (!string.IsNullOrEmpty(cultivo) && cultivo is not ("No aplica" or "Todos"))
-        {
-            return $"Sensor {sensor.Serial} – {cultivo}";
-        }
+    public static string FormatSensorName(PhysicalSensor sensor) =>
+        FormatStationCode(sensor.Serial, sensor.Cultivo, sensor.Pais);
 
-        return $"Sensor {sensor.Serial}";
+    /// <summary>Código de estación, cultivo y país.</summary>
+    public static string FormatStationCode(string code, string? cultivo, string? pais)
+    {
+        var crop = string.IsNullOrWhiteSpace(cultivo) || cultivo is "No aplica" or "Todos"
+            ? "Sin cultivo"
+            : cultivo.Trim();
+        var country = string.IsNullOrWhiteSpace(pais) ? "Sin país" : pais.Trim();
+        return $"{code} · {crop} · {country}";
     }
 
     /// <summary>
@@ -90,12 +92,7 @@ public static class SensorMapper
             readings = ReadingsFrom(reading)
                 .Where(r => r.DepthCm == ChannelDepthCm.GetValueOrDefault(channel.Value))
                 .ToList();
-            name = $"Sensor {sensorId}";
-            if (!string.IsNullOrWhiteSpace(sensor.Cultivo) &&
-                sensor.Cultivo is not ("No aplica" or "Todos"))
-            {
-                name += $" – {sensor.Cultivo}";
-            }
+            name = FormatStationCode(sensorId, sensor.Cultivo, sensor.Pais);
         }
         else
         {
@@ -123,6 +120,8 @@ public static class SensorMapper
             Latitude = sensor.Latitud,
             Longitude = sensor.Longitud,
             TimeZoneId = sensor.TimeZoneId,
+            CropName = string.IsNullOrWhiteSpace(sensor.Cultivo) ? null : sensor.Cultivo,
+            CountryName = string.IsNullOrWhiteSpace(sensor.Pais) ? null : sensor.Pais,
         };
     }
 

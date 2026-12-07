@@ -186,6 +186,18 @@ public class SensorDto
 
     /// <summary>Zona horaria IANA del país de la red (p. ej. America/Bogota).</summary>
     public string TimeZoneId { get; set; } = CountryTimeZoneResolver.DefaultTimeZoneId;
+
+    /// <summary>Cultivo de la estación.</summary>
+    public string? CropName { get; set; }
+
+    /// <summary>País resuelto por coordenadas.</summary>
+    public string? CountryName { get; set; }
+
+    /// <summary>
+    /// True si el usuario actual puede abrir el detalle/histórico.
+    /// Admin siempre; agricultor solo si tiene la estación asignada.
+    /// </summary>
+    public bool CanConsult { get; set; } = true;
 }
 
 /// <summary>Estación (finca o sensor suelto).</summary>

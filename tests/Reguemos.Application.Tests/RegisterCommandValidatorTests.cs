@@ -36,6 +36,7 @@ public class RegisterCommandValidatorTests
             Country = "Colombia",
             Department = "Valle del Cauca",
             City = "Roldanillo",
+            ProjectId = 1,
         });
 
         result.IsValid.Should().BeTrue();

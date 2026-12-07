@@ -1,9 +1,12 @@
 using System.Text.RegularExpressions;
-using Reguemos.Application.Common.Interfaces;
-using Reguemos.Application.Services;
-using Reguemos.Infrastructure.Options;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Reguemos.Application.Common.Interfaces;
+using Reguemos.Application.Services;
+using Reguemos.Domain.Entities;
+using Reguemos.Infrastructure.Options;
+using Reguemos.Infrastructure.Persistence;
 
 namespace Reguemos.Infrastructure.Services;
 
@@ -17,6 +20,8 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
     private readonly ISensorCatalogService _catalog;
     private readonly IVisualitiMoistureCache _cache;
     private readonly VisualitiOptions _options;
+    private readonly IGeoCountryLocator _countries;
+    private readonly ReguemosDbContext _db;
     private readonly ILogger<VisualitiStationInventory> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -25,12 +30,16 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
         IVisualitiClient visualiti,
         ISensorCatalogService catalog,
         IVisualitiMoistureCache cache,
+        IGeoCountryLocator countries,
+        ReguemosDbContext db,
         IOptions<VisualitiOptions> options,
         ILogger<VisualitiStationInventory> logger)
     {
         _visualiti = visualiti;
         _catalog = catalog;
         _cache = cache;
+        _countries = countries;
+        _db = db;
         _options = options.Value;
         _logger = logger;
     }
@@ -115,16 +124,26 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
 
         var localBySerial = (await _catalog.ListSensorsAsync(cancellationToken).ConfigureAwait(false))
             .ToDictionary(s => s.Serial, StringComparer.OrdinalIgnoreCase);
+        var areas = await _countries.ListAreasAsync(cancellationToken).ConfigureAwait(false);
+        var networks = await _db.Redes.AsNoTracking()
+            .Where(r => r.RedVisualitiId != null)
+            .ToDictionaryAsync(r => r.RedVisualitiId!.Value, cancellationToken)
+            .ConfigureAwait(false);
 
         var results = new PhysicalSensor[devices.Count];
+        var networkHits = new (int NetworkId, int? CountryId)[devices.Count];
         await Parallel.ForEachAsync(
             devices.Select((device, index) => (device, index)),
             new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellationToken },
             async (item, ct) =>
             {
-                results[item.index] = await BuildOneAsync(item.device, localBySerial, ct)
-                    .ConfigureAwait(false);
+                var (sensor, networkId, countryId) = await BuildOneAsync(
+                    item.device, localBySerial, areas, networks, ct).ConfigureAwait(false);
+                results[item.index] = sensor;
+                networkHits[item.index] = (networkId ?? 0, countryId);
             }).ConfigureAwait(false);
+
+        await SyncNetworksAsync(networkHits, cancellationToken).ConfigureAwait(false);
 
         return results
             .Where(s => s is not null)
@@ -132,9 +151,11 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
             .ToList();
     }
 
-    private async Task<PhysicalSensor> BuildOneAsync(
+    private async Task<(PhysicalSensor Sensor, int? NetworkId, int? CountryId)> BuildOneAsync(
         VisualitiDevice device,
         IReadOnlyDictionary<string, PhysicalSensor> localBySerial,
+        IReadOnlyList<CountryArea> areas,
+        IReadOnlyDictionary<int, HidrtbRed> networks,
         CancellationToken cancellationToken)
     {
         localBySerial.TryGetValue(device.Serial, out var local);
@@ -167,25 +188,96 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
         var lat = snapshot.Latitude ?? local?.Latitud;
         var lng = snapshot.Longitude ?? local?.Longitud;
         var cultivo = local?.Cultivo ?? InferCrop(device.DeviceName);
-        var timeZoneId = local?.TimeZoneId
-            ?? CountryTimeZoneResolver.ResolveForStation(device.StationId);
+        var country = lat is double la && lng is double lo
+            ? CountryAreaMatcher.Match(la, lo, areas)
+            : null;
+        var timeZoneId = country?.TimeZoneId
+            ?? CountryTimeZoneResolver.ResolveForCountryName(country?.Name);
 
-        return new PhysicalSensor(
+        string redLabel;
+        if (hardware?.NetworkId is int networkId && networks.TryGetValue(networkId, out var known))
+        {
+            redLabel = known.RedNombre;
+        }
+        else if (hardware?.NetworkId is int pendingId)
+        {
+            redLabel = $"Red {pendingId}";
+        }
+        else
+        {
+            redLabel = local?.Red
+                ?? (string.IsNullOrWhiteSpace(device.Origen) ? "Visualiti" : device.Origen);
+        }
+
+        var sensor = new PhysicalSensor(
             device.Serial,
-            local?.Red ?? (string.IsNullOrWhiteSpace(device.Origen) ? "Visualiti" : device.Origen),
+            redLabel,
             cultivo,
             local?.Finca,
-            local?.Pais ?? InferCountry(device.StationId),
+            country?.Name,
             lat,
             lng,
             channelCount,
-            local?.CountryId,
+            country?.Id,
             timeZoneId,
             string.IsNullOrWhiteSpace(device.DeviceName) ? null : device.DeviceName,
             snapshot.Online,
             snapshot.Connectivity,
             snapshot.HardwareStatus,
             snapshot.HasSnapshot);
+        return (sensor, hardware?.NetworkId, country?.Id);
+    }
+
+    private async Task SyncNetworksAsync(
+        IReadOnlyList<(int NetworkId, int? CountryId)> hits,
+        CancellationToken cancellationToken)
+    {
+        var pending = hits
+            .Where(h => h.NetworkId > 0 && h.CountryId is not null)
+            .GroupBy(h => h.NetworkId)
+            .Select(g => (NetworkId: g.Key, CountryId: g.Select(x => x.CountryId).First(id => id is not null)!.Value))
+            .ToList();
+        if (pending.Count == 0)
+        {
+            return;
+        }
+
+        var ids = pending.Select(p => p.NetworkId).ToList();
+        var existing = await _db.Redes
+            .Where(r => r.RedVisualitiId != null && ids.Contains(r.RedVisualitiId.Value))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var byId = existing.ToDictionary(r => r.RedVisualitiId!.Value);
+
+        foreach (var (networkId, countryId) in pending)
+        {
+            if (byId.TryGetValue(networkId, out var row))
+            {
+                if (row.PaisId != countryId)
+                {
+                    row.PaisId = countryId;
+                }
+
+                continue;
+            }
+
+            var name = $"Red {networkId}";
+            var nameTaken = await _db.Redes.AnyAsync(r => r.RedNombre == name, cancellationToken)
+                .ConfigureAwait(false);
+            if (nameTaken)
+            {
+                name = $"Visualiti {networkId}";
+            }
+
+            _db.Redes.Add(new HidrtbRed
+            {
+                RedNombre = name,
+                PaisId = countryId,
+                RedVisualitiId = networkId,
+            });
+        }
+
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Infiere cultivo desde name_device Visualiti.</summary>
@@ -215,14 +307,4 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
 
     [GeneratedRegex(@"(?<![A-Z])(AGUACATE|CACAO|PAPAYA|LIMA)(?![A-Z])", RegexOptions.CultureInvariant)]
     private static partial Regex CropTokenRegex();
-
-    /// <summary>Infiere país Fontagro desde id de estación Visualiti.</summary>
-    public static string? InferCountry(int stationId) =>
-        stationId switch
-        {
-            >= 312 and <= 323 or 336 => "Colombia",
-            >= 333 and <= 335 => "Ecuador",
-            >= 324 and <= 332 => "Honduras",
-            _ => null,
-        };
 }

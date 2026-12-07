@@ -6,7 +6,8 @@ namespace Reguemos.Infrastructure.Identity;
 public static class AppRoles
 {
     public const string Admin = "Admin";
+    public const string SuperUser = "SuperUser";
     public const string User = "User";
 
-    public static readonly string[] All = [Admin, User];
+    public static readonly string[] All = [Admin, SuperUser, User];
 }

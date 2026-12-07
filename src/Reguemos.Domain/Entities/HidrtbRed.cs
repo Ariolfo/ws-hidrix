@@ -14,6 +14,9 @@ public class HidrtbRed
     /// <summary>País asociado.</summary>
     public int PaisId { get; set; }
 
+    /// <summary>Id de red en Visualiti (payload.estacion.redVisualiti_id).</summary>
+    public int? RedVisualitiId { get; set; }
+
     /// <summary>Navegación al país.</summary>
     public HidrtbPais? Pais { get; set; }
 }

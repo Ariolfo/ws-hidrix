@@ -14,6 +14,9 @@ public class ApplicationUser : IdentityUser
     /// <summary>Ciudad de residencia (FK opcional).</summary>
     public int? CiuId { get; set; }
 
+    /// <summary>Proyecto al que pertenece el agricultor.</summary>
+    public int? ProyId { get; set; }
+
     /// <summary>Fecha de primer registro.</summary>
     public DateTime UsuaFechaRegistro { get; set; } = DateTime.UtcNow;
 
@@ -28,4 +31,7 @@ public class ApplicationUser : IdentityUser
 
     /// <summary>Navegación a ciudad.</summary>
     public HidrtbCiudad? Ciudad { get; set; }
+
+    /// <summary>Navegación al proyecto.</summary>
+    public HidrtbProyecto? Proyecto { get; set; }
 }

@@ -27,6 +27,7 @@ public class IdentityService : IIdentityService
         string password,
         string displayName,
         int? ciuId,
+        int projectId,
         bool emailConfirmed = true,
         CancellationToken ct = default)
     {
@@ -37,6 +38,7 @@ public class IdentityService : IIdentityService
             EmailConfirmed = emailConfirmed,
             UsuaNombre = displayName,
             CiuId = ciuId,
+            ProyId = projectId,
             UsuaActivo = true,
             UsuaFechaRegistro = DateTime.UtcNow,
             UsuaFechaCreacion = DateTime.UtcNow,
