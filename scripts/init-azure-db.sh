@@ -130,7 +130,15 @@ for f in \
   014_tables_nota_evento_riego.sql \
   015_nota_evento_riego_ciudad.sql \
   016_sensor_cc_estimation.sql \
-  017_sensor_meta.sql; do
+  017_sensor_meta.sql \
+  018_tables_proyecto_asignaciones.sql \
+  019_pais_coordenadas_red_visualiti.sql \
+  020_proyecto_lider_pais.sql \
+  021_proyecto_eliminacion.sql \
+  022_usuario_proyecto.sql \
+  023_auditoria_ingreso.sql \
+  025_usuario_estacion_sensores_logicos.sql \
+  026_proyecto_estacion_sensores_logicos.sql; do
   run_init_file "$f"
 done
 

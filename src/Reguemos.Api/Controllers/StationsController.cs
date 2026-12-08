@@ -52,10 +52,13 @@ public class StationsController : ControllerBase
         if (!isAdmin)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-            // El agricultor ve todas las estaciones; solo pide lecturas de las suyas.
-            readingSerials = await _assignments.GetAssignedSerialsForUserAsync(
+            // El agricultor ve todas las estaciones; solo pide lecturas de las suyas (físico Visualiti).
+            var assigned = await _assignments.GetAssignedSerialsForUserAsync(
                 userId ?? string.Empty,
                 cancellationToken);
+            readingSerials = assigned
+                .Select(s => SensorCatalog.SplitLogicalId(s).Physical)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
         }
 
         var data = await _mediator.Send(
@@ -119,7 +122,8 @@ public class StationsController : ControllerBase
             foreach (var sensor in station.Sensors)
             {
                 var physical = SensorCatalog.SplitLogicalId(sensor.Id).Physical;
-                sensor.CanConsult = assigned.Contains(physical);
+                // Exacto lógico; legado físico abre todos los canales hasta migrar.
+                sensor.CanConsult = assigned.Contains(sensor.Id) || assigned.Contains(physical);
             }
         }
     }
@@ -147,7 +151,7 @@ public class StationsController : ControllerBase
         foreach (var sensor in sensors)
         {
             var physical = SensorCatalog.SplitLogicalId(sensor.Id).Physical;
-            sensor.CanConsult = assigned.Contains(physical);
+            sensor.CanConsult = assigned.Contains(sensor.Id) || assigned.Contains(physical);
         }
     }
 }

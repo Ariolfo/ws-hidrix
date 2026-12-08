@@ -193,7 +193,7 @@ public class ProjectsController : ControllerBase
         }
     }
 
-    /// <summary>Asigna una estación al proyecto.</summary>
+    /// <summary>Asigna un sensor lógico al proyecto.</summary>
     [HttpPost("{projectId:int}/stations/{serial}")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<object>>> AssignStation(
@@ -204,7 +204,7 @@ public class ProjectsController : ControllerBase
         try
         {
             await _assignments.AssignStationToProjectAsync(projectId, serial, cancellationToken);
-            return Ok(ApiResponse<object>.Ok(new { ok = true }, "Estación asignada al proyecto"));
+            return Ok(ApiResponse<object>.Ok(new { ok = true }, "Sensor asignado al proyecto"));
         }
         catch (KeyNotFoundException ex)
         {
@@ -216,7 +216,7 @@ public class ProjectsController : ControllerBase
         }
     }
 
-    /// <summary>Quita una estación del proyecto.</summary>
+    /// <summary>Quita un sensor lógico del proyecto.</summary>
     [HttpDelete("{projectId:int}/stations/{serial}")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<object>>> UnassignStation(
@@ -227,7 +227,7 @@ public class ProjectsController : ControllerBase
         try
         {
             await _assignments.UnassignStationFromProjectAsync(projectId, serial, cancellationToken);
-            return Ok(ApiResponse<object>.Ok(new { ok = true }, "Estación retirada del proyecto"));
+            return Ok(ApiResponse<object>.Ok(new { ok = true }, "Sensor retirado del proyecto"));
         }
         catch (KeyNotFoundException ex)
         {
@@ -252,7 +252,7 @@ public class FarmerStationsController : ControllerBase
         _assignments = assignments;
     }
 
-    /// <summary>Agricultores y estaciones que el usuario puede asignar.</summary>
+    /// <summary>Agricultores y sensores lógicos que el usuario puede asignar.</summary>
     [HttpGet("options")]
     [ProducesResponseType(typeof(ApiResponse<FarmerAssignOptionsDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<FarmerAssignOptionsDto>>> Options(
@@ -269,7 +269,7 @@ public class FarmerStationsController : ControllerBase
         }
     }
 
-    /// <summary>Lista asignaciones agricultor–estación.</summary>
+    /// <summary>Lista asignaciones agricultor–sensor lógico.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<FarmerStationListDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<FarmerStationListDto>>> List(
@@ -286,7 +286,7 @@ public class FarmerStationsController : ControllerBase
         }
     }
 
-    /// <summary>Asigna estación (+ cultivo si falta) a un agricultor.</summary>
+    /// <summary>Asigna sensor lógico (+ cultivo si falta) a un agricultor.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<FarmerStationDto>), StatusCodes.Status201Created)]
     public async Task<ActionResult<ApiResponse<FarmerStationDto>>> Assign(
@@ -298,7 +298,7 @@ public class FarmerStationsController : ControllerBase
             var data = await _assignments.AssignFarmerStationAsync(request, Caller(), cancellationToken);
             return StatusCode(
                 StatusCodes.Status201Created,
-                ApiResponse<FarmerStationDto>.Ok(data, "Estación asignada al agricultor"));
+                ApiResponse<FarmerStationDto>.Ok(data, "Sensor asignado al agricultor"));
         }
         catch (KeyNotFoundException ex)
         {

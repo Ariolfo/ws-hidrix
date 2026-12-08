@@ -311,6 +311,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
         var located = (await _inventory.ListSensorsAsync(cancellationToken))
             .ToDictionary(s => s.Serial, StringComparer.OrdinalIgnoreCase);
         var projects = await _db.Proyectos.AsNoTracking()
+            .Include(p => p.Pais)
             .Where(p => p.ProyActivo)
             .OrderBy(p => p.ProyNombre)
             .ToListAsync(cancellationToken);
@@ -333,6 +334,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
             {
                 ProjectId = p.ProyId,
                 ProjectName = p.ProyNombre,
+                CountryName = p.Pais?.PaisNombre,
                 Stations = [],
             });
 
@@ -341,24 +343,36 @@ public sealed class StationAssignmentService : IStationAssignmentService
 
         foreach (var device in devices.OrderBy(d => d.Serial, StringComparer.OrdinalIgnoreCase))
         {
-            seen.Add(device.Serial);
-            metaBySerial.TryGetValue(device.Serial, out var meta);
-            linkBySerial.TryGetValue(device.Serial, out var link);
-            RegutbProyecto? project = null;
-            if (link is not null)
-            {
-                projectById.TryGetValue(link.ProyId, out project);
-            }
-
             located.TryGetValue(device.Serial, out var known);
-            var dto = ToProjectStationDto(device, meta, project, known);
-            if (project is null)
+            metaBySerial.TryGetValue(device.Serial, out var meta);
+            var channels = known is not null && known.Canales > 0
+                ? known.Canales
+                : SensorCatalog.DefaultChannels;
+
+            for (var channel = 1; channel <= channels; channel++)
             {
-                unassigned.Add(dto);
-            }
-            else if (byProject.TryGetValue(project.ProyId, out var group))
-            {
-                group.Stations.Add(dto);
+                var logical = SensorCatalog.LogicalSensorId(device.Serial, channel);
+                seen.Add(logical);
+                seen.Add(device.Serial);
+
+                // Preferir enlace lógico; legado físico (M317) aplica a todos los canales.
+                linkBySerial.TryGetValue(logical, out var link);
+                link ??= linkBySerial.GetValueOrDefault(device.Serial);
+                RegutbProyecto? project = null;
+                if (link is not null)
+                {
+                    projectById.TryGetValue(link.ProyId, out project);
+                }
+
+                var dto = ToProjectStationDto(device, meta, project, known, logical);
+                if (project is null)
+                {
+                    unassigned.Add(dto);
+                }
+                else if (byProject.TryGetValue(project.ProyId, out var group))
+                {
+                    group.Stations.Add(dto);
+                }
             }
         }
 
@@ -370,14 +384,15 @@ public sealed class StationAssignmentService : IStationAssignmentService
                 continue;
             }
 
-            metaBySerial.TryGetValue(link.SensNombre, out var meta);
-            located.TryGetValue(link.SensNombre, out var known);
+            var physical = SensorCatalog.SplitLogicalId(link.SensNombre).Physical;
+            metaBySerial.TryGetValue(physical, out var meta);
+            located.TryGetValue(physical, out var known);
             byProject[project.ProyId].Stations.Add(new ProjectStationDto
             {
                 Serial = link.SensNombre,
                 DeviceName = known?.DisplayName,
                 CropName = meta?.Cultivo?.CultNombre ?? known?.Cultivo,
-                CountryName = known?.Pais,
+                CountryName = known?.Pais ?? project.Pais?.PaisNombre,
                 ProjectId = project.ProyId,
                 ProjectName = project.ProyNombre,
             });
@@ -385,8 +400,14 @@ public sealed class StationAssignmentService : IStationAssignmentService
 
         return new ProjectStationsOverviewDto
         {
-            Projects = byProject.Values.OrderBy(p => p.ProjectName).ToList(),
-            Unassigned = unassigned,
+            Projects = byProject.Values
+                .OrderBy(p => p.CountryName ?? string.Empty)
+                .ThenBy(p => p.ProjectName)
+                .ToList(),
+            Unassigned = unassigned
+                .OrderBy(s => s.CountryName)
+                .ThenBy(s => s.Serial)
+                .ToList(),
         };
     }
 
@@ -397,11 +418,11 @@ public sealed class StationAssignmentService : IStationAssignmentService
         CancellationToken cancellationToken = default)
     {
         var project = await RequireProjectAsync(projectId, cancellationToken);
-        var wanted = (request.Serials ?? [])
-            .Select(NormalizeSerial)
-            .Where(s => !string.IsNullOrWhiteSpace(s))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in request.Serials ?? [])
+        {
+            ExpandToLogicalSerials(wanted, raw);
+        }
 
         var now = DateTime.UtcNow;
 
@@ -459,10 +480,10 @@ public sealed class StationAssignmentService : IStationAssignmentService
         CancellationToken cancellationToken = default)
     {
         await RequireProjectAsync(projectId, cancellationToken);
-        var name = NormalizeSerial(serial);
+        var name = NormalizeLogicalSerial(serial);
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new ArgumentException("El serial de la estación es obligatorio.");
+            throw new ArgumentException("Debe indicar el sensor lógico Visualiti (ej. M317-1).");
         }
 
         await SetProjectStationsAsync(
@@ -481,7 +502,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
         CancellationToken cancellationToken = default)
     {
         await RequireProjectAsync(projectId, cancellationToken);
-        var name = NormalizeSerial(serial);
+        var name = NormalizeLogicalSerial(serial);
         await SetProjectStationsAsync(
             projectId,
             new SetProjectStationsRequest
@@ -514,23 +535,16 @@ public sealed class StationAssignmentService : IStationAssignmentService
         AssignmentCaller caller,
         CancellationToken cancellationToken = default)
     {
-        var scope = await ResolveLeaderScopeAsync(caller, loadNetworks: true, cancellationToken);
+        var scope = await ResolveLeaderScopeAsync(caller, loadProjectStations: true, cancellationToken);
         EnsureCanView(scope);
         var farmers = await FarmersForScopeAsync(scope, cancellationToken);
+        var projectBySerial = await ProjectByPhysicalSerialAsync(cancellationToken);
         var sensors = await _inventory.ListSensorsAsync(cancellationToken);
-        var stations = sensors
-            .Where(s => scope.Unrestricted || scope.Networks.Contains(s.Red))
-            .OrderBy(s => s.Pais)
-            .ThenBy(s => s.Red)
+        var stations = ExpandLogicalAssignable(sensors, projectBySerial)
+            .Where(s => scope.Unrestricted || scope.ProjectSerials.Contains(s.Serial))
+            .OrderBy(s => s.CountryName)
+            .ThenBy(s => s.ProjectName)
             .ThenBy(s => s.Serial)
-            .Select(s => new AssignableStationDto
-            {
-                Serial = s.Serial,
-                DeviceName = s.DisplayName,
-                CropName = s.Cultivo,
-                CountryName = s.Pais,
-                NetworkName = s.Red,
-            })
             .ToList();
 
         return new FarmerAssignOptionsDto
@@ -538,7 +552,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
             Unrestricted = scope.Unrestricted,
             IsLeader = scope.IsLeader,
             CountryNames = scope.CountryNames.OrderBy(n => n).ToList(),
-            NetworkNames = scope.Networks.OrderBy(n => n).ToList(),
+            ProjectNames = scope.ProjectNames.OrderBy(n => n).ToList(),
             Farmers = farmers.Where(f => f.Active).ToList(),
             Stations = stations,
         };
@@ -555,7 +569,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
             .OrderBy(u => u.SensNombre)
             .ToListAsync(cancellationToken);
 
-        var scope = await ResolveLeaderScopeAsync(caller, loadNetworks: true, cancellationToken);
+        var scope = await ResolveLeaderScopeAsync(caller, loadProjectStations: true, cancellationToken);
         EnsureCanView(scope);
         if (rows.Count == 0)
         {
@@ -571,24 +585,46 @@ public sealed class StationAssignmentService : IStationAssignmentService
             .Where(m => m.MetaActivo)
             .ToListAsync(cancellationToken);
         var metaBySerial = metas.ToDictionary(m => m.SensNombre, StringComparer.OrdinalIgnoreCase);
+        var projectBySerial = await ProjectByPhysicalSerialAsync(cancellationToken);
 
         var userIds = rows.Select(r => r.UsuaId).Distinct().ToList();
         var users = await _userManager.Users
             .Where(u => userIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, cancellationToken);
+        var farmerProjectIds = users.Values
+            .Where(u => u.ProyId != null)
+            .Select(u => u.ProyId!.Value)
+            .Distinct()
+            .ToList();
+        var farmerProjects = await _db.Proyectos.AsNoTracking()
+            .Where(p => farmerProjectIds.Contains(p.ProyId))
+            .ToDictionaryAsync(p => p.ProyId, cancellationToken);
 
         var result = new List<FarmerStationDto>(rows.Count);
         foreach (var row in rows)
         {
             users.TryGetValue(row.UsuaId, out var user);
-            deviceBySerial.TryGetValue(row.SensNombre, out var device);
-            metaBySerial.TryGetValue(row.SensNombre, out var meta);
-            located.TryGetValue(row.SensNombre, out var known);
-            var network = known?.Red ?? string.Empty;
+            var physical = SensorCatalog.SplitLogicalId(row.SensNombre).Physical;
+            deviceBySerial.TryGetValue(physical, out var device);
+            metaBySerial.TryGetValue(physical, out var meta);
+            located.TryGetValue(physical, out var known);
+            projectBySerial.TryGetValue(physical, out var stationProject);
+            int? projectId = stationProject.Id > 0 ? stationProject.Id : null;
+            string? projectName = stationProject.Id > 0 ? stationProject.Name : null;
+            if (projectId is null
+                && user?.ProyId is int farmerProyId
+                && farmerProjects.TryGetValue(farmerProyId, out var farmerProject))
+            {
+                projectId = farmerProject.ProyId;
+                projectName = farmerProject.ProyNombre;
+            }
+
             var country = known?.Pais;
             if (!scope.Unrestricted
                 && !scope.CountryNames.Contains(country ?? string.Empty)
-                && !scope.Networks.Contains(network))
+                && !scope.ProjectSerials.Contains(row.SensNombre)
+                && !scope.ProjectSerials.Contains(physical)
+                && (projectName is null || !scope.ProjectNames.Contains(projectName)))
             {
                 continue;
             }
@@ -609,8 +645,11 @@ public sealed class StationAssignmentService : IStationAssignmentService
                 CropId = row.CultId ?? meta?.CultId,
                 CropName = row.Cultivo?.CultNombre ?? meta?.Cultivo?.CultNombre ?? visualitiCrop,
                 CountryName = country,
-                NetworkName = string.IsNullOrWhiteSpace(network) ? null : network,
-                CanManage = scope.Unrestricted || scope.Networks.Contains(network),
+                ProjectId = projectId,
+                ProjectName = projectName,
+                CanManage = scope.Unrestricted
+                    || scope.ProjectSerials.Contains(row.SensNombre)
+                    || scope.ProjectSerials.Contains(physical),
             });
         }
 
@@ -619,10 +658,10 @@ public sealed class StationAssignmentService : IStationAssignmentService
             Unrestricted = scope.Unrestricted,
             IsLeader = scope.IsLeader,
             CountryNames = scope.CountryNames.OrderBy(n => n).ToList(),
-            NetworkNames = scope.Networks.OrderBy(n => n).ToList(),
+            ProjectNames = scope.ProjectNames.OrderBy(n => n).ToList(),
             Items = result
                 .OrderBy(r => r.CountryName)
-                .ThenBy(r => r.NetworkName)
+                .ThenBy(r => r.ProjectName)
                 .ThenBy(r => r.FarmerName)
                 .ThenBy(r => r.Serial)
                 .ToList(),
@@ -636,7 +675,8 @@ public sealed class StationAssignmentService : IStationAssignmentService
         CancellationToken cancellationToken = default)
     {
         var farmerId = (request.FarmerId ?? string.Empty).Trim();
-        var serial = NormalizeSerial(request.Serial);
+        var serial = NormalizeLogicalSerial(request.Serial);
+        var physical = SensorCatalog.SplitLogicalId(serial).Physical;
         if (string.IsNullOrWhiteSpace(farmerId))
         {
             throw new ArgumentException("Debe indicar el agricultor.");
@@ -644,7 +684,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
 
         if (string.IsNullOrWhiteSpace(serial))
         {
-            throw new ArgumentException("Debe indicar la estación (serial Visualiti).");
+            throw new ArgumentException("Debe indicar el sensor lógico Visualiti (ej. M317-1).");
         }
 
         var farmer = await _userManager.FindByIdAsync(farmerId)
@@ -654,7 +694,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
             throw new ArgumentException("El usuario seleccionado no es agricultor.");
         }
 
-        var scope = await ResolveLeaderScopeAsync(caller, loadNetworks: true, cancellationToken);
+        var scope = await ResolveLeaderScopeAsync(caller, loadProjectStations: true, cancellationToken);
         EnsureCanView(scope);
         if (!scope.Unrestricted)
         {
@@ -664,20 +704,25 @@ public sealed class StationAssignmentService : IStationAssignmentService
                 throw new ArgumentException("Solo puede asignar agricultores de su país.");
             }
 
-            if (scope.Networks.Count == 0)
+            if (scope.ProjectSerials.Count == 0)
             {
                 throw new ArgumentException(
-                    "Su proyecto aún no tiene estaciones en una red. Asigne estaciones al proyecto para definir la red que lidera.");
+                    "Su proyecto aún no tiene sensores. Asigne sensores al proyecto para poder asignarlos a agricultores.");
+            }
+
+            if (!scope.ProjectSerials.Contains(serial) && !scope.ProjectSerials.Contains(physical))
+            {
+                throw new ArgumentException("Solo puede asignar sensores del proyecto que lidera.");
             }
         }
 
         var devices = await _visualiti.GetDevicesAsync(cancellationToken);
         var device = devices.FirstOrDefault(d =>
-            string.Equals(d.Serial, serial, StringComparison.OrdinalIgnoreCase));
+            string.Equals(d.Serial, physical, StringComparison.OrdinalIgnoreCase));
 
         var meta = await _db.SensorMetas
             .Include(m => m.Cultivo)
-            .FirstOrDefaultAsync(m => m.SensNombre == serial && m.MetaActivo, cancellationToken);
+            .FirstOrDefaultAsync(m => m.SensNombre == physical && m.MetaActivo, cancellationToken);
 
         var visualitiCrop = meta?.Cultivo?.CultNombre
             ?? VisualitiStationInventory.InferCrop(device?.DeviceName);
@@ -732,7 +777,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
             {
                 meta = new RegutbSensorMeta
                 {
-                    SensNombre = serial,
+                    SensNombre = physical,
                     CultId = assignedCrop,
                     MetaActivo = true,
                     MetaFechaCreacion = now,
@@ -751,11 +796,9 @@ public sealed class StationAssignmentService : IStationAssignmentService
         await _db.SaveChangesAsync(cancellationToken);
         await _db.Entry(entity).Reference(u => u.Cultivo).LoadAsync(cancellationToken);
         var placed = (await _inventory.ListSensorsAsync(cancellationToken))
-            .FirstOrDefault(s => string.Equals(s.Serial, serial, StringComparison.OrdinalIgnoreCase));
-        if (!scope.Unrestricted && !scope.Networks.Contains(placed?.Red ?? string.Empty))
-        {
-            throw new ArgumentException("Solo puede asignar estaciones de la red que lidera.");
-        }
+            .FirstOrDefault(s => string.Equals(s.Serial, physical, StringComparison.OrdinalIgnoreCase));
+        var projectBySerial = await ProjectByPhysicalSerialAsync(cancellationToken);
+        projectBySerial.TryGetValue(physical, out var stationProject);
 
         return new FarmerStationDto
         {
@@ -770,7 +813,8 @@ public sealed class StationAssignmentService : IStationAssignmentService
             CropId = entity.CultId ?? meta?.CultId,
             CropName = entity.Cultivo?.CultNombre ?? meta?.Cultivo?.CultNombre ?? visualitiCrop,
             CountryName = placed?.Pais,
-            NetworkName = placed?.Red,
+            ProjectId = stationProject.Id > 0 ? stationProject.Id : null,
+            ProjectName = stationProject.Id > 0 ? stationProject.Name : null,
             CanManage = true,
         };
     }
@@ -784,15 +828,15 @@ public sealed class StationAssignmentService : IStationAssignmentService
         var entity = await _db.UsuarioEstaciones
             .FirstOrDefaultAsync(u => u.UsestId == assignmentId && u.UsestActivo, cancellationToken)
             ?? throw new KeyNotFoundException("Asignación no encontrada.");
-        var scope = await ResolveLeaderScopeAsync(caller, loadNetworks: true, cancellationToken);
+        var scope = await ResolveLeaderScopeAsync(caller, loadProjectStations: true, cancellationToken);
         EnsureCanView(scope);
         if (!scope.Unrestricted)
         {
-            var placed = (await _inventory.ListSensorsAsync(cancellationToken))
-                .FirstOrDefault(s => string.Equals(s.Serial, entity.SensNombre, StringComparison.OrdinalIgnoreCase));
-            if (!scope.Networks.Contains(placed?.Red ?? string.Empty))
+            var physical = SensorCatalog.SplitLogicalId(entity.SensNombre).Physical;
+            if (!scope.ProjectSerials.Contains(entity.SensNombre)
+                && !scope.ProjectSerials.Contains(physical))
             {
-                throw new ArgumentException("Solo puede quitar asignaciones de la red que lidera.");
+                throw new ArgumentException("Solo puede quitar asignaciones de sensores de su proyecto.");
             }
         }
 
@@ -835,16 +879,16 @@ public sealed class StationAssignmentService : IStationAssignmentService
             return false;
         }
 
-        var physical = NormalizeSerial(sensorId);
-        if (string.IsNullOrWhiteSpace(physical))
+        var logical = (sensorId ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(logical))
         {
             return false;
         }
 
-        return await _db.UsuarioEstaciones.AsNoTracking()
-            .AnyAsync(
-                u => u.UsuaId == userId && u.UsestActivo && u.SensNombre == physical,
-                cancellationToken);
+        var physical = SensorCatalog.SplitLogicalId(logical).Physical;
+        var assigned = await GetAssignedSerialsForUserAsync(userId, cancellationToken);
+        // Exacto lógico; legado físico (M317) aún abre todos los canales hasta migrar.
+        return assigned.Contains(logical) || assigned.Contains(physical);
     }
 
     private async Task<List<string>> CurrentSerialsPlusAsync(
@@ -857,10 +901,15 @@ public sealed class StationAssignmentService : IStationAssignmentService
             .Where(e => e.ProyId == projectId && e.PrestActivo)
             .Select(e => e.SensNombre)
             .ToListAsync(cancellationToken);
-        var set = current.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var existing in current)
+        {
+            ExpandToLogicalSerials(set, existing);
+        }
+
         if (add)
         {
-            set.Add(serial);
+            ExpandToLogicalSerials(set, serial);
         }
         else
         {
@@ -958,16 +1007,17 @@ public sealed class StationAssignmentService : IStationAssignmentService
         VisualitiDevice device,
         RegutbSensorMeta? meta,
         RegutbProyecto? project,
-        PhysicalSensor? known)
+        PhysicalSensor? known,
+        string logicalSerial)
     {
         return new ProjectStationDto
         {
-            Serial = device.Serial,
+            Serial = logicalSerial,
             DeviceName = string.IsNullOrWhiteSpace(device.DeviceName) ? known?.DisplayName : device.DeviceName,
             CropName = meta?.Cultivo?.CultNombre
                 ?? known?.Cultivo
                 ?? VisualitiStationInventory.InferCrop(device.DeviceName),
-            CountryName = known?.Pais,
+            CountryName = known?.Pais ?? project?.Pais?.PaisNombre,
             ProjectId = project?.ProyId,
             ProjectName = project?.ProyNombre,
         };
@@ -979,12 +1029,65 @@ public sealed class StationAssignmentService : IStationAssignmentService
         return physical.ToUpperInvariant();
     }
 
+    /// <summary>Exige sensor lógico M###-n (no la estación física sola).</summary>
+    private static string NormalizeLogicalSerial(string? raw)
+    {
+        var trimmed = (raw ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            return string.Empty;
+        }
+
+        var (physical, channel) = SensorCatalog.SplitLogicalId(trimmed);
+        if (channel is null)
+        {
+            throw new ArgumentException(
+                "Debe indicar el sensor lógico (ej. M317-1 o M317-2), no solo la estación física.");
+        }
+
+        return SensorCatalog.LogicalSensorId(physical.ToUpperInvariant(), channel.Value);
+    }
+
     private static string NormalizeName(string? raw) => (raw ?? string.Empty).Trim();
 
     private static string? NormalizeOptional(string? raw)
     {
         var t = (raw ?? string.Empty).Trim();
         return string.IsNullOrWhiteSpace(t) ? null : t;
+    }
+
+    /// <summary>
+    /// Agrega el sensor al alcance del líder. Un físico legado (M317) abre ambos canales.
+    /// </summary>
+    private static void AddProjectSerialScope(HashSet<string> set, string? raw)
+    {
+        ExpandToLogicalSerials(set, raw);
+        var physical = NormalizeSerial(raw);
+        if (!string.IsNullOrWhiteSpace(physical))
+        {
+            set.Add(physical);
+        }
+    }
+
+    /// <summary>Convierte físico legado (M317) o lógico (M317-1) a seriales lógicos persistibles.</summary>
+    private static void ExpandToLogicalSerials(HashSet<string> set, string? raw)
+    {
+        var trimmed = (raw ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            return;
+        }
+
+        var (physical, channel) = SensorCatalog.SplitLogicalId(trimmed);
+        var phys = physical.ToUpperInvariant();
+        if (channel is int ch)
+        {
+            set.Add(SensorCatalog.LogicalSensorId(phys, ch));
+            return;
+        }
+
+        set.Add(SensorCatalog.LogicalSensorId(phys, 1));
+        set.Add(SensorCatalog.LogicalSensorId(phys, 2));
     }
 
     private static void EnsureCanView(LeaderScope scope)
@@ -1001,9 +1104,56 @@ public sealed class StationAssignmentService : IStationAssignmentService
         Unrestricted = scope.Unrestricted,
         IsLeader = scope.IsLeader,
         CountryNames = scope.CountryNames.OrderBy(n => n).ToList(),
-        NetworkNames = scope.Networks.OrderBy(n => n).ToList(),
+        ProjectNames = scope.ProjectNames.OrderBy(n => n).ToList(),
         Items = [],
     };
+
+    private static IEnumerable<AssignableStationDto> ExpandLogicalAssignable(
+        IEnumerable<PhysicalSensor> sensors,
+        IReadOnlyDictionary<string, (int Id, string Name)> projectBySerial)
+    {
+        foreach (var sensor in sensors)
+        {
+            projectBySerial.TryGetValue(sensor.Serial, out var project);
+            var channels = sensor.Canales > 0 ? sensor.Canales : SensorCatalog.DefaultChannels;
+            for (var channel = 1; channel <= channels; channel++)
+            {
+                yield return new AssignableStationDto
+                {
+                    Serial = SensorCatalog.LogicalSensorId(sensor.Serial, channel),
+                    DeviceName = sensor.DisplayName,
+                    CropName = sensor.Cultivo,
+                    CountryName = sensor.Pais,
+                    ProjectId = project.Id > 0 ? project.Id : null,
+                    ProjectName = project.Id > 0 ? project.Name : null,
+                };
+            }
+        }
+    }
+
+    /// <summary>Proyecto por serial físico (M317); enlaces lógicos (M317-1) se normalizan.</summary>
+    private async Task<Dictionary<string, (int Id, string Name)>> ProjectByPhysicalSerialAsync(
+        CancellationToken cancellationToken)
+    {
+        var rows = await _db.ProyectoEstaciones.AsNoTracking()
+            .Where(e => e.PrestActivo
+                && e.Proyecto != null
+                && e.Proyecto.ProyFechaEliminacion == null)
+            .Select(e => new { e.SensNombre, e.ProyId, Name = e.Proyecto!.ProyNombre })
+            .ToListAsync(cancellationToken);
+
+        var map = new Dictionary<string, (int Id, string Name)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in rows)
+        {
+            var physical = SensorCatalog.SplitLogicalId(row.SensNombre).Physical;
+            if (!map.ContainsKey(physical))
+            {
+                map[physical] = (row.ProyId, row.Name);
+            }
+        }
+
+        return map;
+    }
 
     private async Task<string> CallerEmailAsync(AssignmentCaller caller, CancellationToken cancellationToken)
     {
@@ -1018,7 +1168,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
 
     private async Task<LeaderScope> ResolveLeaderScopeAsync(
         AssignmentCaller caller,
-        bool loadNetworks,
+        bool loadProjectStations,
         CancellationToken cancellationToken)
     {
         var email = await CallerEmailAsync(caller, cancellationToken);
@@ -1037,40 +1187,20 @@ public sealed class StationAssignmentService : IStationAssignmentService
             .Select(n => n!)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var networks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (loadNetworks && projects.Count > 0)
+        var projectNames = projects
+            .Select(p => p.ProyNombre)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var projectSerials = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (loadProjectStations && projects.Count > 0)
         {
-            var catalog = await _db.Redes.AsNoTracking()
-                .Where(r => r.RedVisualitiId != null)
-                .Select(r => new { r.RedNombre, r.PaisId })
-                .ToListAsync(cancellationToken);
-            var catalogNames = catalog
-                .Select(r => r.RedNombre)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
             var projectIds = projects.Select(p => p.ProyId).ToList();
             var serials = await _db.ProyectoEstaciones.AsNoTracking()
                 .Where(e => e.PrestActivo && projectIds.Contains(e.ProyId))
                 .Select(e => e.SensNombre)
                 .ToListAsync(cancellationToken);
-            var serialSet = serials.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var sensors = await _inventory.ListSensorsAsync(cancellationToken);
-            foreach (var sensor in sensors)
+            foreach (var serial in serials)
             {
-                if (serialSet.Contains(sensor.Serial) && catalogNames.Contains(sensor.Red))
-                {
-                    networks.Add(sensor.Red);
-                }
-            }
-
-            // Si las estaciones del proyecto aún no traen red Visualiti, el líder
-            // queda en las redes de su país.
-            if (networks.Count == 0)
-            {
-                foreach (var red in catalog.Where(r => countryIds.Contains(r.PaisId)))
-                {
-                    networks.Add(red.RedNombre);
-                }
+                AddProjectSerialScope(projectSerials, serial);
             }
         }
 
@@ -1080,7 +1210,8 @@ public sealed class StationAssignmentService : IStationAssignmentService
             caller.IsSuperUser,
             countryIds,
             countryNames,
-            networks);
+            projectNames,
+            projectSerials);
     }
 
     private async Task<List<FarmerUserDto>> FarmersForScopeAsync(
@@ -1174,7 +1305,8 @@ internal sealed record LeaderScope(
     bool Unrestricted,
     HashSet<int> CountryIds,
     HashSet<string> CountryNames,
-    HashSet<string> Networks);
+    HashSet<string> ProjectNames,
+    HashSet<string> ProjectSerials);
 
 /// <summary>Días que un proyecto eliminado permanece recuperable.</summary>
 internal static class ProjectRetention

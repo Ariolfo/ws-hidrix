@@ -103,12 +103,12 @@ public interface IStationAssignmentService
         AssignmentCaller caller,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Seriales físicos asignados al agricultor.</summary>
+    /// <summary>Seriales lógicos (M###-n) asignados al agricultor; legados físicos también pueden aparecer.</summary>
     Task<IReadOnlySet<string>> GetAssignedSerialsForUserAsync(
         string userId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>True si admin o el usuario tiene el serial asignado.</summary>
+    /// <summary>True si admin o el usuario tiene el sensor lógico asignado.</summary>
     Task<bool> CanUserConsultSensorAsync(
         string? userId,
         bool isAdmin,

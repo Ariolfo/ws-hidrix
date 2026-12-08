@@ -1,6 +1,6 @@
 namespace Reguemos.Domain.Entities;
 
-/// <summary>Estación Visualiti asignada a un agricultor (usuario).</summary>
+/// <summary>Sensor lógico Visualiti (M###-n) asignado a un agricultor.</summary>
 public class RegutbUsuarioEstacion
 {
     /// <summary>Identificador interno.</summary>
@@ -9,7 +9,7 @@ public class RegutbUsuarioEstacion
     /// <summary>Id Identity del agricultor.</summary>
     public string UsuaId { get; set; } = string.Empty;
 
-    /// <summary>Serial Visualiti (ej. M333).</summary>
+    /// <summary>Serial lógico Visualiti (ej. M333-1).</summary>
     public string SensNombre { get; set; } = string.Empty;
 
     /// <summary>Cultivo asignado si Visualiti no lo trae.</summary>

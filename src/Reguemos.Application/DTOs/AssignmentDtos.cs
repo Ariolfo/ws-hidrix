@@ -79,17 +79,17 @@ public sealed class SetProjectActiveRequest
     public bool Active { get; set; }
 }
 
-/// <summary>Asigna o quita estaciones de un proyecto.</summary>
+/// <summary>Asigna o quita sensores lógicos de un proyecto.</summary>
 public sealed class SetProjectStationsRequest
 {
-    /// <summary>Seriales Visualiti a dejar asignados al proyecto.</summary>
+    /// <summary>Seriales lógicos Visualiti a dejar asignados (ej. M317-1).</summary>
     public List<string> Serials { get; set; } = [];
 }
 
-/// <summary>Estación con contexto de proyecto para la UI admin.</summary>
+/// <summary>Sensor lógico con contexto de proyecto para la UI admin.</summary>
 public sealed class ProjectStationDto
 {
-    /// <summary>Serial Visualiti.</summary>
+    /// <summary>Serial lógico Visualiti (M###-n).</summary>
     public string Serial { get; set; } = string.Empty;
 
     /// <summary>Nombre del dispositivo en Visualiti.</summary>
@@ -108,17 +108,17 @@ public sealed class ProjectStationDto
     public string? ProjectName { get; set; }
 }
 
-/// <summary>Resumen de estaciones por proyecto + sin asignar.</summary>
+/// <summary>Resumen de sensores lógicos por proyecto + sin asignar.</summary>
 public sealed class ProjectStationsOverviewDto
 {
-    /// <summary>Proyectos con sus estaciones.</summary>
+    /// <summary>Proyectos con sus sensores lógicos.</summary>
     public List<ProjectStationGroupDto> Projects { get; set; } = [];
 
-    /// <summary>Estaciones Visualiti sin proyecto.</summary>
+    /// <summary>Sensores lógicos Visualiti sin proyecto.</summary>
     public List<ProjectStationDto> Unassigned { get; set; } = [];
 }
 
-/// <summary>Grupo de estaciones de un proyecto.</summary>
+/// <summary>Grupo de sensores lógicos de un proyecto.</summary>
 public sealed class ProjectStationGroupDto
 {
     /// <summary>Id del proyecto.</summary>
@@ -127,7 +127,10 @@ public sealed class ProjectStationGroupDto
     /// <summary>Nombre del proyecto.</summary>
     public string ProjectName { get; set; } = string.Empty;
 
-    /// <summary>Estaciones del proyecto.</summary>
+    /// <summary>País del proyecto (para agrupar en UI).</summary>
+    public string? CountryName { get; set; }
+
+    /// <summary>Sensores lógicos del proyecto.</summary>
     public List<ProjectStationDto> Stations { get; set; } = [];
 }
 
@@ -153,10 +156,10 @@ public sealed class FarmerUserDto
     public string? CountryName { get; set; }
 }
 
-/// <summary>Estación que el usuario actual puede asignar.</summary>
+/// <summary>Sensor lógico que el usuario actual puede asignar (ej. M317-1).</summary>
 public sealed class AssignableStationDto
 {
-    /// <summary>Serial Visualiti.</summary>
+    /// <summary>Serial lógico Visualiti (M###-n).</summary>
     public string Serial { get; set; } = string.Empty;
 
     /// <summary>Nombre del dispositivo.</summary>
@@ -168,14 +171,17 @@ public sealed class AssignableStationDto
     /// <summary>País de la estación.</summary>
     public string? CountryName { get; set; }
 
-    /// <summary>Red Visualiti.</summary>
-    public string NetworkName { get; set; } = string.Empty;
+    /// <summary>Id del proyecto al que pertenece la estación física.</summary>
+    public int? ProjectId { get; set; }
+
+    /// <summary>Nombre del proyecto.</summary>
+    public string? ProjectName { get; set; }
 }
 
 /// <summary>Opciones del formulario de asignación, ya filtradas por el líder.</summary>
 public sealed class FarmerAssignOptionsDto
 {
-    /// <summary>True si el usuario no está limitado a un país y una red.</summary>
+    /// <summary>True si el usuario no está limitado a un país y un proyecto.</summary>
     public bool Unrestricted { get; set; }
 
     /// <summary>True si el correo coincide con el líder de un proyecto activo.</summary>
@@ -184,20 +190,20 @@ public sealed class FarmerAssignOptionsDto
     /// <summary>Países del líder.</summary>
     public List<string> CountryNames { get; set; } = [];
 
-    /// <summary>Redes que lidera (estaciones de sus proyectos).</summary>
-    public List<string> NetworkNames { get; set; } = [];
+    /// <summary>Proyectos que lidera.</summary>
+    public List<string> ProjectNames { get; set; } = [];
 
     /// <summary>Agricultores que puede asignar.</summary>
     public List<FarmerUserDto> Farmers { get; set; } = [];
 
-    /// <summary>Estaciones que puede asignar.</summary>
+    /// <summary>Sensores lógicos que puede asignar.</summary>
     public List<AssignableStationDto> Stations { get; set; } = [];
 }
 
 /// <summary>Listado de asignaciones con el alcance de quien consulta.</summary>
 public sealed class FarmerStationListDto
 {
-    /// <summary>True si puede asignar en cualquier país y red.</summary>
+    /// <summary>True si puede asignar en cualquier país y proyecto.</summary>
     public bool Unrestricted { get; set; }
 
     /// <summary>True si es líder de al menos un proyecto.</summary>
@@ -206,14 +212,14 @@ public sealed class FarmerStationListDto
     /// <summary>Países que puede usar al asignar.</summary>
     public List<string> CountryNames { get; set; } = [];
 
-    /// <summary>Redes que puede usar al asignar.</summary>
-    public List<string> NetworkNames { get; set; } = [];
+    /// <summary>Proyectos que puede usar al asignar.</summary>
+    public List<string> ProjectNames { get; set; } = [];
 
     /// <summary>Asignaciones visibles.</summary>
     public List<FarmerStationDto> Items { get; set; } = [];
 }
 
-/// <summary>Asignación estación → agricultor.</summary>
+/// <summary>Asignación sensor lógico → agricultor.</summary>
 public sealed class FarmerStationDto
 {
     /// <summary>Id de la asignación.</summary>
@@ -228,7 +234,7 @@ public sealed class FarmerStationDto
     /// <summary>Correo del agricultor.</summary>
     public string FarmerEmail { get; set; } = string.Empty;
 
-    /// <summary>Serial Visualiti.</summary>
+    /// <summary>Serial lógico Visualiti (M###-n).</summary>
     public string Serial { get; set; } = string.Empty;
 
     /// <summary>Nombre del dispositivo.</summary>
@@ -249,20 +255,23 @@ public sealed class FarmerStationDto
     /// <summary>País resuelto por coordenadas.</summary>
     public string? CountryName { get; set; }
 
-    /// <summary>Red Visualiti de la estación.</summary>
-    public string? NetworkName { get; set; }
+    /// <summary>Id del proyecto (estación o agricultor).</summary>
+    public int? ProjectId { get; set; }
+
+    /// <summary>Nombre del proyecto.</summary>
+    public string? ProjectName { get; set; }
 
     /// <summary>El usuario actual puede quitar esta asignación.</summary>
     public bool CanManage { get; set; }
 }
 
-/// <summary>Asigna estación (y cultivo si hace falta) a un agricultor.</summary>
+/// <summary>Asigna sensor lógico (y cultivo si hace falta) a un agricultor.</summary>
 public sealed class AssignFarmerStationRequest
 {
     /// <summary>Id del agricultor.</summary>
     public string FarmerId { get; set; } = string.Empty;
 
-    /// <summary>Serial Visualiti.</summary>
+    /// <summary>Serial lógico Visualiti (ej. M317-1).</summary>
     public string Serial { get; set; } = string.Empty;
 
     /// <summary>Cultivo obligatorio si la estación no trae cultivo de Visualiti.</summary>

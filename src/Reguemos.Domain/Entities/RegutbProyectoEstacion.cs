@@ -1,6 +1,6 @@
 namespace Reguemos.Domain.Entities;
 
-/// <summary>Estación Visualiti (serial) asignada a un proyecto.</summary>
+/// <summary>Sensor lógico Visualiti (M###-n) asignado a un proyecto.</summary>
 public class RegutbProyectoEstacion
 {
     /// <summary>Identificador interno.</summary>
@@ -9,7 +9,7 @@ public class RegutbProyectoEstacion
     /// <summary>Proyecto.</summary>
     public int ProyId { get; set; }
 
-    /// <summary>Serial Visualiti (ej. M333).</summary>
+    /// <summary>Serial lógico Visualiti (ej. M333-1).</summary>
     public string SensNombre { get; set; } = string.Empty;
 
     /// <summary>Si la asignación está activa.</summary>
