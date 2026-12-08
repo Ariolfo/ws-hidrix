@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Inicializa el esquema Hidrtb* en una Azure SQL Database ya creada (p.ej. "reguemos").
+# Inicializa el esquema Regutb* en una Azure SQL Database ya creada (p.ej. "reguemos").
 #
 # Los scripts en database/init/*.sql están escritos para SQL Server local con
 # `USE [dbReguemos];` al inicio. Azure SQL Database:
@@ -12,9 +12,9 @@
 #
 # Orden:
 #   002..010, 012  -> geo, logs, catálogo, prepara Identity
-#   EF Identity    -> `dotnet ef migrations script --idempotent` (crea HidrtbUsuario, roles, ...)
-#   011            -> HidrtbMetodoCC (después de 012, que la elimina)
-#   013..017       -> tablas con FK a HidrtbUsuario y metadatos de sensor
+#   EF Identity    -> `dotnet ef migrations script --idempotent` (crea RegutbUsuario, roles, ...)
+#   011            -> RegutbMetodoCC (después de 012, que la elimina)
+#   013..017       -> tablas con FK a RegutbUsuario y metadatos de sensor
 #
 # Requiere: sqlcmd (mssql-tools18) y dotnet + dotnet-ef instalados localmente,
 # y una regla de firewall en el SQL server de Azure para tu IP.
@@ -104,6 +104,7 @@ if [ "$RESET" -eq 1 ]; then
 fi
 
 for f in \
+  024_renombrar_hidrtb_regutb.sql \
   002_tables.sql \
   003_seed_geo.sql \
   004_seed_colombia_geo_full.sql \
@@ -136,14 +137,14 @@ done
 echo "==> Verificación"
 run_sql -W -Q "
   SET NOCOUNT ON;
-  SELECT 'Pais' t, COUNT(*) c FROM HidrtbPais
-  UNION ALL SELECT 'Depo', COUNT(*) FROM HidrtbDepartamento
-  UNION ALL SELECT 'Ciu', COUNT(*) FROM HidrtbCiudad
-  UNION ALL SELECT 'Red', COUNT(*) FROM HidrtbRed
-  UNION ALL SELECT 'Cultivo', COUNT(*) FROM HidrtbCultivo
-  UNION ALL SELECT 'MetodoCC', COUNT(*) FROM HidrtbMetodoCC
-  UNION ALL SELECT 'SensorMeta', COUNT(*) FROM HidrtbSensorMeta
-  UNION ALL SELECT 'Usuario', COUNT(*) FROM HidrtbUsuario
+  SELECT 'Pais' t, COUNT(*) c FROM RegutbPais
+  UNION ALL SELECT 'Depo', COUNT(*) FROM RegutbDepartamento
+  UNION ALL SELECT 'Ciu', COUNT(*) FROM RegutbCiudad
+  UNION ALL SELECT 'Red', COUNT(*) FROM RegutbRed
+  UNION ALL SELECT 'Cultivo', COUNT(*) FROM RegutbCultivo
+  UNION ALL SELECT 'MetodoCC', COUNT(*) FROM RegutbMetodoCC
+  UNION ALL SELECT 'SensorMeta', COUNT(*) FROM RegutbSensorMeta
+  UNION ALL SELECT 'Usuario', COUNT(*) FROM RegutbUsuario
   UNION ALL SELECT 'EFMigrations', COUNT(*) FROM __EFMigrationsHistory;"
 
 echo "OK: esquema listo en ${AZ_SQL_DB_NAME}."

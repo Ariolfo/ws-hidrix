@@ -31,6 +31,9 @@ public class RegisterCommand : IRequest<AuthDto>
 
     /// <summary>Proyecto activo al que queda vinculado el agricultor.</summary>
     public int ProjectId { get; set; }
+
+    /// <summary>Usuario de la cuenta. El inicio de sesión sigue siendo el correo.</summary>
+    public string UserName { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -48,6 +51,12 @@ public class RegisterCommandValidator : AbstractValidator<RegisterCommand>
         RuleFor(x => x.Department).NotEmpty().MaximumLength(150);
         RuleFor(x => x.City).NotEmpty().MaximumLength(150);
         RuleFor(x => x.ProjectId).GreaterThan(0).WithMessage("Seleccione un proyecto.");
+        RuleFor(x => x.UserName)
+            .NotEmpty()
+            .MinimumLength(3)
+            .MaximumLength(32)
+            .Matches("^[a-zA-Z0-9]+$")
+            .WithMessage("El usuario solo puede tener letras y números.");
     }
 }
 
@@ -108,6 +117,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthDto>
             location.CiuId,
             request.ProjectId,
             emailConfirmed,
+            request.UserName,
             cancellationToken);
 
         if (!result.Success)

@@ -9,7 +9,7 @@ using Reguemos.Infrastructure.Services;
 namespace Reguemos.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Metadatos de sensores (HidrtbSensorMeta) + inventario Visualiti para el listado admin.
+/// Metadatos de sensores (RegutbSensorMeta) + inventario Visualiti para el listado admin.
 /// </summary>
 public sealed class SensorCatalogService : ISensorCatalogService
 {
@@ -137,7 +137,7 @@ public sealed class SensorCatalogService : ISensorCatalogService
         var now = DateTime.UtcNow;
         if (entity is null)
         {
-            entity = new HidrtbSensorMeta
+            entity = new RegutbSensorMeta
             {
                 SensNombre = name,
                 MetaActivo = true,
@@ -271,7 +271,7 @@ public sealed class SensorCatalogService : ISensorCatalogService
             .ToListAsync(cancellationToken);
     }
 
-    private async Task<HidrtbSensorMeta> EnsureMetaAsync(string serial, CancellationToken cancellationToken)
+    private async Task<RegutbSensorMeta> EnsureMetaAsync(string serial, CancellationToken cancellationToken)
     {
         var existing = await _db.SensorMetas
             .Include(s => s.Cultivo)
@@ -289,7 +289,7 @@ public sealed class SensorCatalogService : ISensorCatalogService
         }
 
         var now = DateTime.UtcNow;
-        var entity = new HidrtbSensorMeta
+        var entity = new RegutbSensorMeta
         {
             SensNombre = serial,
             MetaActivo = true,
@@ -315,7 +315,7 @@ public sealed class SensorCatalogService : ISensorCatalogService
         }
     }
 
-    private static CatalogSensorDto ToDtoFromDevice(VisualitiDevice device, HidrtbSensorMeta meta)
+    private static CatalogSensorDto ToDtoFromDevice(VisualitiDevice device, RegutbSensorMeta meta)
     {
         return new CatalogSensorDto
         {
@@ -338,7 +338,7 @@ public sealed class SensorCatalogService : ISensorCatalogService
 
     private async Task<CatalogSensorDto> ToDtoFromVisualitiAsync(
         VisualitiDevice device,
-        HidrtbSensorMeta meta,
+        RegutbSensorMeta meta,
         CancellationToken cancellationToken)
     {
         var dto = ToDtoFromDevice(device, meta);
@@ -382,12 +382,12 @@ public sealed class SensorCatalogService : ISensorCatalogService
         return dto;
     }
 
-    private IQueryable<HidrtbSensorMeta> QueryActive() =>
+    private IQueryable<RegutbSensorMeta> QueryActive() =>
         _db.SensorMetas.AsNoTracking()
             .Include(s => s.Cultivo)
             .Where(s => s.MetaActivo);
 
-    private static PhysicalSensor ToPhysical(HidrtbSensorMeta s)
+    private static PhysicalSensor ToPhysical(RegutbSensorMeta s)
     {
         return new PhysicalSensor(
             s.SensNombre,
@@ -402,7 +402,7 @@ public sealed class SensorCatalogService : ISensorCatalogService
             null);
     }
 
-    private static CatalogSensorDto ToDto(HidrtbSensorMeta s)
+    private static CatalogSensorDto ToDto(RegutbSensorMeta s)
     {
         return new CatalogSensorDto
         {

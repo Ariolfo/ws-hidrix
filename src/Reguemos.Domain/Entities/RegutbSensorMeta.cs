@@ -4,7 +4,7 @@ namespace Reguemos.Domain.Entities;
 /// Metadatos Reguemos de un sensor Visualiti (cultivo, finca, CC estimada).
 /// El inventario de estaciones/canales/coords vive en Visualiti.
 /// </summary>
-public class HidrtbSensorMeta
+public class RegutbSensorMeta
 {
     /// <summary>Identificador interno.</summary>
     public int MetaId { get; set; }
@@ -37,5 +37,5 @@ public class HidrtbSensorMeta
     public DateTime MetaFechaActualizacion { get; set; }
 
     /// <summary>Navegación al cultivo.</summary>
-    public HidrtbCultivo? Cultivo { get; set; }
+    public RegutbCultivo? Cultivo { get; set; }
 }

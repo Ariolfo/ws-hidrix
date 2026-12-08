@@ -8,7 +8,7 @@ namespace Reguemos.Api.Middleware;
 
 /// <summary>
 /// Middleware que captura excepciones y las envuelve en ApiResponse.
-/// Los errores se registran con Serilog (consola + SQL Server HidrtbLog).
+/// Los errores se registran con Serilog (consola + SQL Server RegutbLog).
 /// </summary>
 public class ExceptionHandlingMiddleware
 {

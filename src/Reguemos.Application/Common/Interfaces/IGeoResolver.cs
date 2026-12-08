@@ -34,7 +34,7 @@ public class ResolvedLocation
 }
 
 /// <summary>
-/// Resuelve nombres geográficos contra HidrtbPais/Departamento/Ciudad.
+/// Resuelve nombres geográficos contra RegutbPais/Departamento/Ciudad.
 /// </summary>
 public interface IGeoResolver
 {

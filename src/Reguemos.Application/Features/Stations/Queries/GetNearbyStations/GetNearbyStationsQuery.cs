@@ -24,6 +24,21 @@ public class GetNearbyStationsQuery : IRequest<IReadOnlyList<StationDto>>
 
     /// <summary>Si true, devuelve todas las estaciones geolocalizadas (CO/EC/HN).</summary>
     public bool AllGeolocated { get; set; }
+
+    /// <summary>
+    /// Si no es null, solo estas estaciones. Vacío devuelve lista vacía.
+    /// Null conserva el catálogo completo.
+    /// </summary>
+    public IReadOnlySet<string>? OnlySerials { get; set; }
+
+    /// <summary>
+    /// Seriales a los que se pide lectura. Null = todas las del resultado.
+    /// Vacío = ninguna lectura (solo pines de ubicación).
+    /// </summary>
+    public IReadOnlySet<string>? ReadingSerials { get; set; }
+
+    /// <summary>Si true, pide a Visualiti el último estado, sin usar la caché de lecturas.</summary>
+    public bool RefreshLatest { get; set; }
 }
 
 /// <summary>
@@ -52,7 +67,17 @@ public class GetNearbyStationsQueryHandler : IRequestHandler<GetNearbyStationsQu
         GetNearbyStationsQuery request,
         CancellationToken cancellationToken)
     {
-        var allSensors = await _inventory.ListSensorsAsync(cancellationToken);
+        if (request.OnlySerials is { Count: 0 })
+        {
+            return [];
+        }
+
+        var refreshHardware = request.RefreshLatest;
+        var allSensors = request.OnlySerials is not null
+            ? await _inventory.ListAssignedAsync(request.OnlySerials, refreshHardware, cancellationToken)
+            : refreshHardware
+                ? await _inventory.ListSensorsFreshAsync(cancellationToken)
+                : await _inventory.ListSensorsAsync(cancellationToken);
         var geolocated = allSensors
             .Where(s => s.Latitud is not null && s.Longitud is not null)
             .ToList();
@@ -129,13 +154,18 @@ public class GetNearbyStationsQueryHandler : IRequestHandler<GetNearbyStationsQu
         }
 
         var allSerials = grouped.Values.SelectMany(e => e.Sensors.Select(s => s.Serial)).Distinct().ToList();
+        var readingSerials = request.ReadingSerials is null
+            ? allSerials
+            : allSerials.Where(s => request.ReadingSerials.Contains(s)).ToList();
         var latest = new Dictionary<string, VisualitiReading?>(StringComparer.Ordinal);
         await Parallel.ForEachAsync(
-            allSerials,
+            readingSerials,
             new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellationToken },
             async (serial, ct) =>
             {
-                var reading = await _visualiti.GetLatestReadingCachedAsync(serial, ct);
+                // Agricultor: siempre refresca sus lecturas. Admin: solo con refresh.
+                var force = request.RefreshLatest || request.ReadingSerials is not null;
+                var reading = await _visualiti.GetLatestReadingCachedAsync(serial, force, ct);
                 lock (latest)
                 {
                     latest[serial] = reading;

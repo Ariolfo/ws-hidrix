@@ -87,13 +87,87 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
                 return stale;
             }
 
-            _logger.LogWarning("Visualiti sin inventario; usando metadatos locales HidrtbSensorMeta");
+            _logger.LogWarning("Visualiti sin inventario; usando metadatos locales RegutbSensorMeta");
             return await _catalog.ListSensorsAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<PhysicalSensor>> ListSensorsFreshAsync(
+        CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            _cache.InvalidateInventory();
+            var built = await BuildInventoryAsync(cancellationToken).ConfigureAwait(false);
+            if (built.Count > 0)
+            {
+                _cache.SetInventory(built, _options.InventoryCacheTtl, _options.StaleInventoryWindow);
+            }
+
+            return built;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<PhysicalSensor>> ListAssignedAsync(
+        IReadOnlySet<string> serials,
+        bool refresh,
+        CancellationToken cancellationToken = default)
+    {
+        if (serials.Count == 0)
+        {
+            return [];
+        }
+
+        if (!refresh && _cache.TryGetInventory(out var fresh, out _, allowStale: false))
+        {
+            return fresh
+                .Where(s => serials.Contains(s.Serial))
+                .ToList();
+        }
+
+        var devices = await _visualiti.GetDevicesAsync(cancellationToken).ConfigureAwait(false);
+        var selected = devices
+            .Where(d => serials.Contains(d.Serial))
+            .ToList();
+        if (selected.Count == 0)
+        {
+            return [];
+        }
+
+        var localBySerial = (await _catalog.ListSensorsAsync(cancellationToken).ConfigureAwait(false))
+            .ToDictionary(s => s.Serial, StringComparer.OrdinalIgnoreCase);
+        var areas = await _countries.ListAreasAsync(cancellationToken).ConfigureAwait(false);
+        var networks = await _db.Redes.AsNoTracking()
+            .Where(r => r.RedVisualitiId != null)
+            .ToDictionaryAsync(r => r.RedVisualitiId!.Value, cancellationToken)
+            .ConfigureAwait(false);
+
+        var results = new PhysicalSensor[selected.Count];
+        var networkHits = new (int NetworkId, int? CountryId)[selected.Count];
+        await Parallel.ForEachAsync(
+            selected.Select((device, index) => (device, index)),
+            new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
+            async (item, ct) =>
+            {
+                var (sensor, networkId, countryId) = await BuildOneAsync(
+                    item.device, localBySerial, areas, networks, ct).ConfigureAwait(false);
+                results[item.index] = sensor;
+                networkHits[item.index] = (networkId ?? 0, countryId);
+            }).ConfigureAwait(false);
+
+        await SyncNetworksAsync(networkHits, cancellationToken).ConfigureAwait(false);
+        return results.Where(s => s is not null).ToList();
     }
 
     /// <inheritdoc />
@@ -155,7 +229,7 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
         VisualitiDevice device,
         IReadOnlyDictionary<string, PhysicalSensor> localBySerial,
         IReadOnlyList<CountryArea> areas,
-        IReadOnlyDictionary<int, HidrtbRed> networks,
+        IReadOnlyDictionary<int, RegutbRed> networks,
         CancellationToken cancellationToken)
     {
         localBySerial.TryGetValue(device.Serial, out var local);
@@ -269,7 +343,7 @@ public sealed partial class VisualitiStationInventory : IVisualitiStationInvento
                 name = $"Visualiti {networkId}";
             }
 
-            _db.Redes.Add(new HidrtbRed
+            _db.Redes.Add(new RegutbRed
             {
                 RedNombre = name,
                 PaisId = countryId,

@@ -55,7 +55,7 @@ public sealed class MetodoCCCatalogService : IMetodoCCCatalogService
         }
 
         var now = DateTime.UtcNow;
-        var entity = new HidrtbMetodoCC
+        var entity = new RegutbMetodoCC
         {
             MetoNombre = name,
             MetoDescripcion = string.IsNullOrWhiteSpace(request.Description)
@@ -103,7 +103,7 @@ public sealed class MetodoCCCatalogService : IMetodoCCCatalogService
         return ToDto(entity);
     }
 
-    private static MetodoCCDto ToDto(HidrtbMetodoCC m) => new()
+    private static MetodoCCDto ToDto(RegutbMetodoCC m) => new()
     {
         Id = m.MetoId,
         Name = m.MetoNombre,

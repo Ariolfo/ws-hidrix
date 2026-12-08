@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Reguemos.Application.Common.Interfaces;
+using Reguemos.Application.Services;
 using Reguemos.Infrastructure.Identity;
 using Reguemos.Infrastructure.Options;
 
@@ -29,11 +30,22 @@ public class IdentityService : IIdentityService
         int? ciuId,
         int projectId,
         bool emailConfirmed = true,
+        string? userName = null,
         CancellationToken ct = default)
     {
+        var accountName = string.IsNullOrWhiteSpace(userName)
+            ? email
+            : userName.Trim().ToLowerInvariant();
+        if (await _userManager.FindByNameAsync(accountName) is not null)
+        {
+            var next = await SuggestUserNameAsync(displayName, ct);
+            var hint = string.IsNullOrWhiteSpace(next) ? string.Empty : $" Prueba {next}.";
+            return new RegisterResult(false, string.Empty, [$"Ese usuario ya existe.{hint}"]);
+        }
+
         var user = new ApplicationUser
         {
-            UserName = email,
+            UserName = accountName,
             Email = email,
             EmailConfirmed = emailConfirmed,
             UsuaNombre = displayName,
@@ -60,9 +72,35 @@ public class IdentityService : IIdentityService
     }
 
     /// <inheritdoc />
+    public async Task<string> SuggestUserNameAsync(string fullName, CancellationToken ct = default)
+    {
+        var baseName = UserNameSuggester.FromFullName(fullName);
+        if (baseName.Length < 3)
+        {
+            return string.Empty;
+        }
+
+        var candidate = baseName;
+        for (var attempt = 1; attempt < 100; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+            candidate = UserNameSuggester.WithSuffix(baseName, attempt);
+            if (await _userManager.FindByNameAsync(candidate) is null)
+            {
+                return candidate;
+            }
+        }
+
+        return candidate;
+    }
+
+    /// <inheritdoc />
     public async Task<LoginResult> LoginAsync(string email, string password, CancellationToken ct = default)
     {
-        var user = await _userManager.FindByEmailAsync(email);
+        var key = email.Trim();
+        var user = key.Contains('@')
+            ? await _userManager.FindByEmailAsync(key.ToLowerInvariant())
+            : await _userManager.FindByNameAsync(key.ToLowerInvariant());
         if (user is null || !user.UsuaActivo)
         {
             return new LoginResult(false, string.Empty, string.Empty, string.Empty, [], ["Credenciales inválidas."]);

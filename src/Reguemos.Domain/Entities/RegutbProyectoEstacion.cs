@@ -1,7 +1,7 @@
 namespace Reguemos.Domain.Entities;
 
 /// <summary>Estación Visualiti (serial) asignada a un proyecto.</summary>
-public class HidrtbProyectoEstacion
+public class RegutbProyectoEstacion
 {
     /// <summary>Identificador interno.</summary>
     public int PrestId { get; set; }
@@ -25,5 +25,5 @@ public class HidrtbProyectoEstacion
     public DateTime PrestFechaActualizacion { get; set; }
 
     /// <summary>Navegación al proyecto.</summary>
-    public HidrtbProyecto? Proyecto { get; set; }
+    public RegutbProyecto? Proyecto { get; set; }
 }

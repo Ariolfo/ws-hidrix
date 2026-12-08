@@ -5,7 +5,7 @@ using Reguemos.Infrastructure.Persistence;
 
 namespace Reguemos.Infrastructure.Services;
 
-/// <summary>Lee los rectángulos de HidrtbPais y ubica coordenadas.</summary>
+/// <summary>Lee los rectángulos de RegutbPais y ubica coordenadas.</summary>
 public sealed class GeoCountryLocator : IGeoCountryLocator
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);

@@ -10,7 +10,7 @@ using Reguemos.Infrastructure.Persistence;
 namespace Reguemos.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Catálogo de cultivos desde HidrtbCultivo.
+/// Catálogo de cultivos desde RegutbCultivo.
 /// </summary>
 public sealed class CropCatalogService : ICropCatalogService
 {
@@ -50,7 +50,7 @@ public sealed class CropCatalogService : ICropCatalogService
         }
 
         var now = DateTime.UtcNow;
-        var entity = new HidrtbCultivo
+        var entity = new RegutbCultivo
         {
             CultNombre = name,
             CultCapacidadCampo = (decimal)request.FieldCapacity,
@@ -148,7 +148,7 @@ public sealed class CropCatalogService : ICropCatalogService
         return CropMoistureProfiles.Resolve(cultivoOrText);
     }
 
-    private static CropDto ToDto(HidrtbCultivo c) => new()
+    private static CropDto ToDto(RegutbCultivo c) => new()
     {
         Id = c.CultId,
         Name = c.CultNombre,

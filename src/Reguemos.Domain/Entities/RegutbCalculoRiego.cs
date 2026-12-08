@@ -3,12 +3,12 @@ namespace Reguemos.Domain.Entities;
 /// <summary>
 /// Registro de una consulta en la calculadora de riego (por usuario).
 /// </summary>
-public class HidrtbCalculoRiego
+public class RegutbCalculoRiego
 {
     /// <summary>Identificador.</summary>
     public int CalcId { get; set; }
 
-    /// <summary>Usuario que registró el cálculo (FK HidrtbUsuario).</summary>
+    /// <summary>Usuario que registró el cálculo (FK RegutbUsuario).</summary>
     public string UsuaId { get; set; } = string.Empty;
 
     /// <summary>Nombre del cultivo (catálogo u otro escrito por el usuario).</summary>

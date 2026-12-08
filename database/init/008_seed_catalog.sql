@@ -1,13 +1,13 @@
 /*
   Semilla: redes–país y cultivos (calculadora).
-  El inventario de sensores vive en Visualiti; cultivo/CC en HidrtbSensorMeta.
+  El inventario de sensores vive en Visualiti; cultivo/CC en RegutbSensorMeta.
   Autor: AGROSAVIA · Reguemos | 2026-09-15
 */
 USE [dbReguemos];
 GO
 
 /* Redes ↔ país */
-MERGE dbo.HidrtbRed AS t
+MERGE dbo.RegutbRed AS t
 USING (VALUES
     (N'RED ASORUT', 170),
     (N'RED ECUADOR', 218),
@@ -19,7 +19,7 @@ WHEN NOT MATCHED THEN INSERT (Red_Nombre, Pais_Id) VALUES (s.Red_Nombre, s.Pais_
 GO
 
 /* Cultivos de la calculadora */
-MERGE dbo.HidrtbCultivo AS t
+MERGE dbo.RegutbCultivo AS t
 USING (VALUES
     (N'Aguacate', CAST(39 AS DECIMAL(8,2)), CAST(31.20 AS DECIMAL(8,2)), CAST(24.96 AS DECIMAL(8,2))),
     (N'Cacao',    CAST(34 AS DECIMAL(8,2)), CAST(27.20 AS DECIMAL(8,2)), CAST(21.76 AS DECIMAL(8,2))),

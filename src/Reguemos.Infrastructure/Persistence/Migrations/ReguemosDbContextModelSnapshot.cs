@@ -46,7 +46,7 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("RoleNameIndex")
                         .HasFilter("[NormalizedName] IS NOT NULL");
 
-                    b.ToTable("HidrtbRol", (string)null);
+                    b.ToTable("RegutbRol", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -71,7 +71,7 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("HidrtbRolClaim", (string)null);
+                    b.ToTable("RegutbRolClaim", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
@@ -96,7 +96,7 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("HidrtbUsuarioClaim", (string)null);
+                    b.ToTable("RegutbUsuarioClaim", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
@@ -118,7 +118,7 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("HidrtbUsuarioLogin", (string)null);
+                    b.ToTable("RegutbUsuarioLogin", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
@@ -133,7 +133,7 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("HidrtbUsuarioRol", (string)null);
+                    b.ToTable("RegutbUsuarioRol", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
@@ -152,10 +152,10 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
 
                     b.HasKey("UserId", "LoginProvider", "Name");
 
-                    b.ToTable("HidrtbUsuarioToken", (string)null);
+                    b.ToTable("RegutbUsuarioToken", (string)null);
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbCiudad", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbCiudad", b =>
                 {
                     b.Property<int>("CiuId")
                         .ValueGeneratedOnAdd()
@@ -185,13 +185,13 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                     b.HasIndex("DepoId", "CiuCod")
                         .IsUnique();
 
-                    b.ToTable("HidrtbCiudad", null, t =>
+                    b.ToTable("RegutbCiudad", null, t =>
                         {
                             t.ExcludeFromMigrations();
                         });
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbCultivo", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbCultivo", b =>
                 {
                     b.Property<int>("CultId")
                         .ValueGeneratedOnAdd()
@@ -238,13 +238,13 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                     b.HasIndex("CultNombre")
                         .IsUnique();
 
-                    b.ToTable("HidrtbCultivo", null, t =>
+                    b.ToTable("RegutbCultivo", null, t =>
                         {
                             t.ExcludeFromMigrations();
                         });
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbDepartamento", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbDepartamento", b =>
                 {
                     b.Property<int>("DepoId")
                         .ValueGeneratedOnAdd()
@@ -274,13 +274,13 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                     b.HasIndex("PaisId", "DepoCode")
                         .IsUnique();
 
-                    b.ToTable("HidrtbDepartamento", null, t =>
+                    b.ToTable("RegutbDepartamento", null, t =>
                         {
                             t.ExcludeFromMigrations();
                         });
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbPais", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbPais", b =>
                 {
                     b.Property<int>("PaisId")
                         .ValueGeneratedOnAdd()
@@ -303,13 +303,13 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
 
                     b.HasKey("PaisId");
 
-                    b.ToTable("HidrtbPais", null, t =>
+                    b.ToTable("RegutbPais", null, t =>
                         {
                             t.ExcludeFromMigrations();
                         });
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbRed", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbRed", b =>
                 {
                     b.Property<int>("RedId")
                         .ValueGeneratedOnAdd()
@@ -335,13 +335,13 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                     b.HasIndex("RedNombre")
                         .IsUnique();
 
-                    b.ToTable("HidrtbRed", null, t =>
+                    b.ToTable("RegutbRed", null, t =>
                         {
                             t.ExcludeFromMigrations();
                         });
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbSensorMeta", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbSensorMeta", b =>
                 {
                     b.Property<int>("MetaId")
                         .ValueGeneratedOnAdd()
@@ -398,7 +398,7 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                     b.HasIndex("SensNombre")
                         .IsUnique();
 
-                    b.ToTable("HidrtbSensorMeta", null, t =>
+                    b.ToTable("RegutbSensorMeta", null, t =>
                         {
                             t.ExcludeFromMigrations();
                         });
@@ -495,7 +495,7 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
-                    b.ToTable("HidrtbUsuario", (string)null);
+                    b.ToTable("RegutbUsuario", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -549,9 +549,9 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbCiudad", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbCiudad", b =>
                 {
-                    b.HasOne("Reguemos.Domain.Entities.HidrtbDepartamento", "Departamento")
+                    b.HasOne("Reguemos.Domain.Entities.RegutbDepartamento", "Departamento")
                         .WithMany("Ciudades")
                         .HasForeignKey("DepoId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -560,9 +560,9 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                     b.Navigation("Departamento");
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbDepartamento", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbDepartamento", b =>
                 {
-                    b.HasOne("Reguemos.Domain.Entities.HidrtbPais", "Pais")
+                    b.HasOne("Reguemos.Domain.Entities.RegutbPais", "Pais")
                         .WithMany("Departamentos")
                         .HasForeignKey("PaisId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -571,9 +571,9 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                     b.Navigation("Pais");
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbRed", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbRed", b =>
                 {
-                    b.HasOne("Reguemos.Domain.Entities.HidrtbPais", "Pais")
+                    b.HasOne("Reguemos.Domain.Entities.RegutbPais", "Pais")
                         .WithMany()
                         .HasForeignKey("PaisId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -582,9 +582,9 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                     b.Navigation("Pais");
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbSensorMeta", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbSensorMeta", b =>
                 {
-                    b.HasOne("Reguemos.Domain.Entities.HidrtbCultivo", "Cultivo")
+                    b.HasOne("Reguemos.Domain.Entities.RegutbCultivo", "Cultivo")
                         .WithMany("SensorMetas")
                         .HasForeignKey("CultId");
 
@@ -593,24 +593,24 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Reguemos.Infrastructure.Identity.ApplicationUser", b =>
                 {
-                    b.HasOne("Reguemos.Domain.Entities.HidrtbCiudad", "Ciudad")
+                    b.HasOne("Reguemos.Domain.Entities.RegutbCiudad", "Ciudad")
                         .WithMany()
                         .HasForeignKey("CiuId");
 
                     b.Navigation("Ciudad");
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbCultivo", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbCultivo", b =>
                 {
                     b.Navigation("SensorMetas");
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbDepartamento", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbDepartamento", b =>
                 {
                     b.Navigation("Ciudades");
                 });
 
-            modelBuilder.Entity("Reguemos.Domain.Entities.HidrtbPais", b =>
+            modelBuilder.Entity("Reguemos.Domain.Entities.RegutbPais", b =>
                 {
                     b.Navigation("Departamentos");
                 });

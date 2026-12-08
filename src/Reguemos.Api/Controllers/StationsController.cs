@@ -44,8 +44,20 @@ public class StationsController : ControllerBase
         [FromQuery] double radius = 50,
         [FromQuery] bool includeSensors = false,
         [FromQuery] bool all = false,
+        [FromQuery] bool refresh = false,
         CancellationToken cancellationToken = default)
     {
+        var isAdmin = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.SuperUser);
+        IReadOnlySet<string>? readingSerials = null;
+        if (!isAdmin)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            // El agricultor ve todas las estaciones; solo pide lecturas de las suyas.
+            readingSerials = await _assignments.GetAssignedSerialsForUserAsync(
+                userId ?? string.Empty,
+                cancellationToken);
+        }
+
         var data = await _mediator.Send(
             new GetNearbyStationsQuery
             {
@@ -54,6 +66,8 @@ public class StationsController : ControllerBase
                 Radius = radius,
                 IncludeSensors = includeSensors,
                 AllGeolocated = all,
+                ReadingSerials = readingSerials,
+                RefreshLatest = refresh,
             },
             cancellationToken);
 
@@ -81,7 +95,7 @@ public class StationsController : ControllerBase
         IReadOnlyList<StationDto> stations,
         CancellationToken cancellationToken)
     {
-        var isAdmin = User.IsInRole(AppRoles.Admin);
+        var isAdmin = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.SuperUser);
         if (isAdmin)
         {
             foreach (var station in stations)
@@ -114,7 +128,7 @@ public class StationsController : ControllerBase
         IReadOnlyList<SensorDto> sensors,
         CancellationToken cancellationToken)
     {
-        var isAdmin = User.IsInRole(AppRoles.Admin);
+        var isAdmin = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.SuperUser);
         if (isAdmin)
         {
             foreach (var sensor in sensors)

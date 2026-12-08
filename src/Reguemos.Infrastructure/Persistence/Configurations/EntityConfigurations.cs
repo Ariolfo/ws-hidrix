@@ -4,13 +4,13 @@ using Reguemos.Domain.Entities;
 
 namespace Reguemos.Infrastructure.Persistence.Configurations;
 
-/// <summary>Configuración EF de HidrtbPais.</summary>
-public class HidrtbPaisConfiguration : IEntityTypeConfiguration<HidrtbPais>
+/// <summary>Configuración EF de RegutbPais.</summary>
+public class RegutbPaisConfiguration : IEntityTypeConfiguration<RegutbPais>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbPais> builder)
+    public void Configure(EntityTypeBuilder<RegutbPais> builder)
     {
-        builder.ToTable("HidrtbPais", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbPais", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.PaisId);
         builder.Property(x => x.PaisId).HasColumnName("Pais_Id");
         builder.Property(x => x.PaisNombre).HasColumnName("Pais_Nombre").HasMaxLength(255).IsRequired();
@@ -23,13 +23,13 @@ public class HidrtbPaisConfiguration : IEntityTypeConfiguration<HidrtbPais>
     }
 }
 
-/// <summary>Configuración EF de HidrtbDepartamento.</summary>
-public class HidrtbDepartamentoConfiguration : IEntityTypeConfiguration<HidrtbDepartamento>
+/// <summary>Configuración EF de RegutbDepartamento.</summary>
+public class RegutbDepartamentoConfiguration : IEntityTypeConfiguration<RegutbDepartamento>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbDepartamento> builder)
+    public void Configure(EntityTypeBuilder<RegutbDepartamento> builder)
     {
-        builder.ToTable("HidrtbDepartamento", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbDepartamento", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.DepoId);
         builder.Property(x => x.DepoId).HasColumnName("Depo_Id");
         builder.Property(x => x.PaisId).HasColumnName("Pais_Id");
@@ -40,13 +40,13 @@ public class HidrtbDepartamentoConfiguration : IEntityTypeConfiguration<HidrtbDe
     }
 }
 
-/// <summary>Configuración EF de HidrtbCiudad.</summary>
-public class HidrtbCiudadConfiguration : IEntityTypeConfiguration<HidrtbCiudad>
+/// <summary>Configuración EF de RegutbCiudad.</summary>
+public class RegutbCiudadConfiguration : IEntityTypeConfiguration<RegutbCiudad>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbCiudad> builder)
+    public void Configure(EntityTypeBuilder<RegutbCiudad> builder)
     {
-        builder.ToTable("HidrtbCiudad", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbCiudad", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.CiuId);
         builder.Property(x => x.CiuId).HasColumnName("Ciu_Id");
         builder.Property(x => x.CiuNombre).HasColumnName("Ciu_Nombre").HasMaxLength(255).IsRequired();

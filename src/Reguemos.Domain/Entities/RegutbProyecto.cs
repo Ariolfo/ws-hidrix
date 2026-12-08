@@ -1,7 +1,7 @@
 namespace Reguemos.Domain.Entities;
 
 /// <summary>Proyecto / grupo al que se asignan estaciones Visualiti.</summary>
-public class HidrtbProyecto
+public class RegutbProyecto
 {
     /// <summary>Identificador interno.</summary>
     public int ProyId { get; set; }
@@ -34,8 +34,8 @@ public class HidrtbProyecto
     public DateTime? ProyFechaEliminacion { get; set; }
 
     /// <summary>Estaciones asignadas al proyecto.</summary>
-    public ICollection<HidrtbProyectoEstacion> Estaciones { get; set; } = new List<HidrtbProyectoEstacion>();
+    public ICollection<RegutbProyectoEstacion> Estaciones { get; set; } = new List<RegutbProyectoEstacion>();
 
     /// <summary>Navegación al país.</summary>
-    public HidrtbPais? Pais { get; set; }
+    public RegutbPais? Pais { get; set; }
 }

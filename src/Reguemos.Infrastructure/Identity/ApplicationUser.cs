@@ -30,8 +30,8 @@ public class ApplicationUser : IdentityUser
     public bool UsuaActivo { get; set; } = true;
 
     /// <summary>Navegación a ciudad.</summary>
-    public HidrtbCiudad? Ciudad { get; set; }
+    public RegutbCiudad? Ciudad { get; set; }
 
     /// <summary>Navegación al proyecto.</summary>
-    public HidrtbProyecto? Proyecto { get; set; }
+    public RegutbProyecto? Proyecto { get; set; }
 }

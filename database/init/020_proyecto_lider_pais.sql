@@ -5,18 +5,18 @@
 USE [dbReguemos];
 GO
 
-IF COL_LENGTH(N'dbo.HidrtbProyecto', N'Proy_LiderNombre') IS NULL
-    ALTER TABLE dbo.HidrtbProyecto ADD Proy_LiderNombre NVARCHAR(150) NULL;
-IF COL_LENGTH(N'dbo.HidrtbProyecto', N'Proy_LiderCorreo') IS NULL
-    ALTER TABLE dbo.HidrtbProyecto ADD Proy_LiderCorreo NVARCHAR(256) NULL;
-IF COL_LENGTH(N'dbo.HidrtbProyecto', N'Pais_Id') IS NULL
-    ALTER TABLE dbo.HidrtbProyecto ADD Pais_Id INT NULL;
+IF COL_LENGTH(N'dbo.RegutbProyecto', N'Proy_LiderNombre') IS NULL
+    ALTER TABLE dbo.RegutbProyecto ADD Proy_LiderNombre NVARCHAR(150) NULL;
+IF COL_LENGTH(N'dbo.RegutbProyecto', N'Proy_LiderCorreo') IS NULL
+    ALTER TABLE dbo.RegutbProyecto ADD Proy_LiderCorreo NVARCHAR(256) NULL;
+IF COL_LENGTH(N'dbo.RegutbProyecto', N'Pais_Id') IS NULL
+    ALTER TABLE dbo.RegutbProyecto ADD Pais_Id INT NULL;
 GO
 
 IF NOT EXISTS (
-    SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_HidrtbProyecto_Pais'
+    SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_RegutbProyecto_Pais'
 )
-    ALTER TABLE dbo.HidrtbProyecto
-        ADD CONSTRAINT FK_HidrtbProyecto_Pais
-        FOREIGN KEY (Pais_Id) REFERENCES dbo.HidrtbPais (Pais_Id);
+    ALTER TABLE dbo.RegutbProyecto
+        ADD CONSTRAINT FK_RegutbProyecto_Pais
+        FOREIGN KEY (Pais_Id) REFERENCES dbo.RegutbPais (Pais_Id);
 GO

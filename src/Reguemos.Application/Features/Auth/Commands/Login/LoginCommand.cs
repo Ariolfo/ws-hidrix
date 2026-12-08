@@ -7,11 +7,11 @@ using Reguemos.Application.DTOs;
 namespace Reguemos.Application.Features.Auth.Commands.Login;
 
 /// <summary>
-/// Comando de inicio de sesión con email y contraseña.
+/// Comando de inicio de sesión con correo o usuario, y contraseña.
 /// </summary>
 public class LoginCommand : IRequest<AuthDto>
 {
-    /// <summary>Correo electrónico.</summary>
+    /// <summary>Correo electrónico o usuario de la cuenta.</summary>
     public string Email { get; set; } = string.Empty;
 
     /// <summary>Contraseña.</summary>
@@ -26,8 +26,23 @@ public class LoginCommandValidator : AbstractValidator<LoginCommand>
     /// <summary>Configura reglas de validación.</summary>
     public LoginCommandValidator()
     {
-        RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
+        RuleFor(x => x.Email)
+            .NotEmpty()
+            .MaximumLength(256)
+            .Must(BeEmailOrUserName)
+            .WithMessage("Ingrese el correo o el usuario.");
         RuleFor(x => x.Password).NotEmpty().MinimumLength(1);
+    }
+
+    private static bool BeEmailOrUserName(string value)
+    {
+        var text = value.Trim();
+        if (text.Contains('@'))
+        {
+            return new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(text);
+        }
+
+        return text.Length is >= 3 and <= 32 && text.All(char.IsLetterOrDigit);
     }
 }
 

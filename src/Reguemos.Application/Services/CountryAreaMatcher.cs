@@ -1,6 +1,6 @@
 namespace Reguemos.Application.Services;
 
-/// <summary>País con rectángulo geográfico y zona horaria (HidrtbPais).</summary>
+/// <summary>País con rectángulo geográfico y zona horaria (RegutbPais).</summary>
 public sealed class CountryArea
 {
     /// <summary>Id de país.</summary>

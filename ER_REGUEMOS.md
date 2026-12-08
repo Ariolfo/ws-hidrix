@@ -1,41 +1,41 @@
 # Diagrama ER — Reguemos (`dbReguemos`)
 
-Modelo actual de la base de datos (nomenclatura `Hidrtb*`).
-Desde la migración a ASP.NET Core Identity, `HidrtbUsuario` usa `nvarchar(450)` como PK (GUID de Identity).
+Modelo actual de la base de datos (nomenclatura `Regutb*`).
+Desde la migración a ASP.NET Core Identity, `RegutbUsuario` usa `nvarchar(450)` como PK (GUID de Identity).
 
 ## Diagrama
 
 ```mermaid
 erDiagram
-    HidrtbPais ||--o{ HidrtbDepartamento : "tiene"
-    HidrtbDepartamento ||--o{ HidrtbCiudad : "tiene"
-    HidrtbCiudad ||--o{ HidrtbUsuario : "reside_en"
-    HidrtbPais ||--o{ HidrtbRed : "opera_en"
-    HidrtbCultivo ||--o{ HidrtbSensorMeta : "asocia"
-    HidrtbUsuario ||--o{ HidrtbUsuarioRol : "tiene"
-    HidrtbRol ||--o{ HidrtbUsuarioRol : "agrupa"
+    RegutbPais ||--o{ RegutbDepartamento : "tiene"
+    RegutbDepartamento ||--o{ RegutbCiudad : "tiene"
+    RegutbCiudad ||--o{ RegutbUsuario : "reside_en"
+    RegutbPais ||--o{ RegutbRed : "opera_en"
+    RegutbCultivo ||--o{ RegutbSensorMeta : "asocia"
+    RegutbUsuario ||--o{ RegutbUsuarioRol : "tiene"
+    RegutbRol ||--o{ RegutbUsuarioRol : "agrupa"
 
-    HidrtbPais {
+    RegutbPais {
         int Pais_Id PK
         nvarchar Pais_Nombre
         int Pais_Estado
     }
 
-    HidrtbDepartamento {
+    RegutbDepartamento {
         int Depo_Id PK
         int Pais_Id FK
         nvarchar Depo_Code
         nvarchar Depo_Nombre
     }
 
-    HidrtbCiudad {
+    RegutbCiudad {
         int Ciu_Id PK
         nvarchar Ciu_Nombre
         int Depo_Id FK
         nvarchar Ciu_Cod
     }
 
-    HidrtbUsuario {
+    RegutbUsuario {
         nvarchar Usua_Id PK "GUID Identity (450)"
         nvarchar Usua_Nombre
         nvarchar UserName
@@ -50,51 +50,51 @@ erDiagram
         bit Usua_Activo
     }
 
-    HidrtbRol {
+    RegutbRol {
         nvarchar Id PK
         nvarchar Name
         nvarchar NormalizedName
     }
 
-    HidrtbUsuarioRol {
-        nvarchar UserId PK "FK → HidrtbUsuario"
-        nvarchar RoleId PK "FK → HidrtbRol"
+    RegutbUsuarioRol {
+        nvarchar UserId PK "FK → RegutbUsuario"
+        nvarchar RoleId PK "FK → RegutbRol"
     }
 
-    HidrtbUsuarioClaim {
+    RegutbUsuarioClaim {
         int Id PK
         nvarchar UserId FK
         nvarchar ClaimType
         nvarchar ClaimValue
     }
 
-    HidrtbUsuarioLogin {
+    RegutbUsuarioLogin {
         nvarchar LoginProvider PK
         nvarchar ProviderKey PK
         nvarchar UserId FK
     }
 
-    HidrtbUsuarioToken {
+    RegutbUsuarioToken {
         nvarchar UserId PK "FK"
         nvarchar LoginProvider PK
         nvarchar Name PK
         nvarchar Value
     }
 
-    HidrtbRolClaim {
+    RegutbRolClaim {
         int Id PK
         nvarchar RoleId FK
         nvarchar ClaimType
         nvarchar ClaimValue
     }
 
-    HidrtbRed {
+    RegutbRed {
         int Red_Id PK
         nvarchar Red_Nombre
         int Pais_Id FK
     }
 
-    HidrtbCultivo {
+    RegutbCultivo {
         int Cult_Id PK
         nvarchar Cult_Nombre
         decimal Cult_CapacidadCampo
@@ -103,7 +103,7 @@ erDiagram
         bit Cult_Activo
     }
 
-    HidrtbSensorMeta {
+    RegutbSensorMeta {
         int Meta_Id PK
         nvarchar Sens_Nombre UK "serial Visualiti M###"
         int Cult_Id FK
@@ -114,7 +114,7 @@ erDiagram
         bit Meta_Activo
     }
 
-    HidrtbLog {
+    RegutbLog {
         int Id PK
         nvarchar Message
         nvarchar Level
@@ -125,22 +125,22 @@ erDiagram
 ## Explicación
 
 ### Geografía
-- **HidrtbPais**: catálogo de países (Colombia, Ecuador, Honduras).
-- **HidrtbDepartamento**: provincias/departamentos; pertenece a un país (`Pais_Id`).
-- **HidrtbCiudad**: municipios/cantones; pertenece solo al departamento (`Depo_Id`). El país se obtiene vía Departamento → País.
+- **RegutbPais**: catálogo de países (Colombia, Ecuador, Honduras).
+- **RegutbDepartamento**: provincias/departamentos; pertenece a un país (`Pais_Id`).
+- **RegutbCiudad**: municipios/cantones; pertenece solo al departamento (`Depo_Id`). El país se obtiene vía Departamento → País.
 
 ### Usuarios e Identity
-- **HidrtbUsuario**: usuario de la app; mapeado a `ApplicationUser : IdentityUser`. La PK `Usua_Id` es un GUID `nvarchar(450)` generado por Identity. Su ubicación es la ciudad (`Ciu_Id`).
-- **HidrtbRol / HidrtbUsuarioRol**: roles Identity (`Admin`, `User`). Sembrados al inicio en `Program.cs`.
-- **HidrtbUsuarioClaim / HidrtbUsuarioLogin / HidrtbUsuarioToken / HidrtbRolClaim**: tablas auxiliares de Identity.
+- **RegutbUsuario**: usuario de la app; mapeado a `ApplicationUser : IdentityUser`. La PK `Usua_Id` es un GUID `nvarchar(450)` generado por Identity. Su ubicación es la ciudad (`Ciu_Id`).
+- **RegutbRol / RegutbUsuarioRol**: roles Identity (`Admin`, `User`). Sembrados al inicio en `Program.cs`.
+- **RegutbUsuarioClaim / RegutbUsuarioLogin / RegutbUsuarioToken / RegutbRolClaim**: tablas auxiliares de Identity.
 
 ### Sensores y riego
-- **HidrtbRed**: red de referencia ligada a un país (p. ej. RED ASORUT, RED ECUADOR, RED HONDURA). El inventario vivo de estaciones está en Visualiti.
-- **HidrtbCultivo**: parámetros de riego (capacidad de campo, % máximo, % decisión).
-- **HidrtbSensorMeta**: metadatos Reguemos por serial Visualiti (cultivo, finca, CC estimada). Coordenadas, canales y estado operativo vienen de la API Visualiti.
+- **RegutbRed**: red de referencia ligada a un país (p. ej. RED ASORUT, RED ECUADOR, RED HONDURA). El inventario vivo de estaciones está en Visualiti.
+- **RegutbCultivo**: parámetros de riego (capacidad de campo, % máximo, % decisión).
+- **RegutbSensorMeta**: metadatos Reguemos por serial Visualiti (cultivo, finca, CC estimada). Coordenadas, canales y estado operativo vienen de la API Visualiti.
 
 ### Soporte
-- **HidrtbLog**: logs de aplicación (Serilog).
+- **RegutbLog**: logs de aplicación (Serilog).
 
 ### Relaciones (FK)
 | Desde | Hacia | Columna |

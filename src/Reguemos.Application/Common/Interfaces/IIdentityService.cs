@@ -19,9 +19,15 @@ public interface IIdentityService
         int? ciuId,
         int projectId,
         bool emailConfirmed = true,
+        string? userName = null,
         CancellationToken ct = default);
 
-    /// <summary>Autentica usuario por email y contraseña.</summary>
+    /// <summary>
+    /// Sugiere un usuario libre a partir del nombre completo.
+    /// </summary>
+    Task<string> SuggestUserNameAsync(string fullName, CancellationToken ct = default);
+
+    /// <summary>Autentica por correo o por usuario, y contraseña.</summary>
     Task<LoginResult> LoginAsync(string email, string password, CancellationToken ct = default);
 
     /// <summary>Confirma el correo con el token de Identity.</summary>

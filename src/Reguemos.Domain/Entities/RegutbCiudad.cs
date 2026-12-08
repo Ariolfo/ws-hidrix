@@ -4,7 +4,7 @@ namespace Reguemos.Domain.Entities;
 /// Catálogo de ciudades / municipios / cantones.
 /// Solo referencia a departamento (el país se obtiene vía Departamento → País).
 /// </summary>
-public class HidrtbCiudad
+public class RegutbCiudad
 {
     /// <summary>Identificador de la ciudad.</summary>
     public int CiuId { get; set; }
@@ -19,5 +19,5 @@ public class HidrtbCiudad
     public string CiuCod { get; set; } = string.Empty;
 
     /// <summary>Departamento navegación.</summary>
-    public HidrtbDepartamento? Departamento { get; set; }
+    public RegutbDepartamento? Departamento { get; set; }
 }

@@ -5,7 +5,11 @@ namespace Reguemos.Application.Common.Interfaces;
 /// </summary>
 public class VisualitiReading
 {
-    /// <summary>Marca de tiempo UTC de la lectura.</summary>
+    /// <summary>
+    /// Instante de la lectura en UTC. Visualiti manda un reloj de pared sin zona
+    /// (<c>yyyy-MM-dd H:mm</c>) y esos dígitos son UTC. La app lo muestra
+    /// en la zona del país de la estación.
+    /// </summary>
     public DateTimeOffset FechaHora { get; set; }
 
     /// <summary>Valores en porcentaje por canal lógico (1 = Cont Vol1, 2 = Cont Vol2).</summary>
@@ -98,6 +102,15 @@ public interface IVisualitiClient
     /// <returns>Lectura o null.</returns>
     Task<VisualitiReading?> GetLatestReadingCachedAsync(
         string sensorSerial,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Igual que la sobrecarga cacheada. Si <paramref name="force"/> es true,
+    /// ignora la caché y pide a Visualiti el último punto.
+    /// </summary>
+    Task<VisualitiReading?> GetLatestReadingCachedAsync(
+        string sensorSerial,
+        bool force,
         CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -4,7 +4,7 @@ dotnet tool install --global dotnet-ef
 # ejecutar también: database/init/012_prepare_identity.sql
 bash database/install.sh
 
-# Aplicar ASP.NET Identity (tablas HidrtbUsuario / HidrtbRol / …)
+# Aplicar ASP.NET Identity (tablas RegutbUsuario / RegutbRol / …)
 export DOTNET_ROOT="$HOME/.dotnet"
 export PATH="$HOME/.dotnet:$HOME/.dotnet/tools:$PATH"
 # Requiere ConnectionStrings__DefaultConnection (p. ej. desde .env)

@@ -125,7 +125,7 @@ public sealed class IrrigationEventNoteService : IIrrigationEventNoteService
         var durationMinutes = EstimateDurationMinutes(startTime, endTime);
         var now = DateTime.UtcNow;
 
-        var entity = new HidrtbNotaEventoRiego
+        var entity = new RegutbNotaEventoRiego
         {
             UsuaId = userId,
             EvriNombreParcelaLote = plotName,
@@ -297,7 +297,7 @@ public sealed class IrrigationEventNoteService : IIrrigationEventNoteService
 
     private sealed class NoteLocationRow
     {
-        public HidrtbNotaEventoRiego Note { get; set; } = null!;
+        public RegutbNotaEventoRiego Note { get; set; } = null!;
         public string? DepartmentName { get; set; }
         public string? CityName { get; set; }
     }

@@ -15,7 +15,7 @@ public class JwtOptions
     public int AccessMinutes { get; set; } = 60;
 
     /// <summary>Días de vigencia del refresh token.</summary>
-    public int RefreshDays { get; set; } = 30;
+    public int RefreshDays { get; set; } = 365;
 
     /// <summary>Emisor JWT (iss).</summary>
     public string Issuer { get; set; } = "reguemos-api";

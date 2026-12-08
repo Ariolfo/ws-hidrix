@@ -1,7 +1,7 @@
 namespace Reguemos.Application.Services;
 
 /// <summary>
-/// Zona horaria IANA por país de la red del sensor (Visualiti envía hora local del país).
+/// Zona horaria IANA del país de la estación. Sirve para mostrar el instante UTC de Visualiti y para el rango «hoy».
 /// </summary>
 public static class CountryTimeZoneResolver
 {
@@ -23,7 +23,7 @@ public static class CountryTimeZoneResolver
             ["HONDURAS"] = "America/Tegucigalpa",
         };
 
-    /// <summary>Resuelve IANA tz desde el id del catágeo (<see cref="HidrtbPais.PaisId"/>).</summary>
+    /// <summary>Resuelve IANA tz desde el id del catágeo (<see cref="RegutbPais.PaisId"/>).</summary>
     public static string ResolveForCountryId(int? countryId) =>
         countryId is int id && ByCountryId.TryGetValue(id, out var tz)
             ? tz

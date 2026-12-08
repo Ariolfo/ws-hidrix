@@ -5,7 +5,7 @@ namespace Reguemos.Application.Common.Interfaces;
 /// <summary>Resuelve el país de una estación a partir de sus coordenadas.</summary>
 public interface IGeoCountryLocator
 {
-    /// <summary>Rectángulos de país configurados en HidrtbPais.</summary>
+    /// <summary>Rectángulos de país configurados en RegutbPais.</summary>
     Task<IReadOnlyList<CountryArea>> ListAreasAsync(CancellationToken cancellationToken = default);
 
     /// <summary>País que contiene el punto, o null.</summary>

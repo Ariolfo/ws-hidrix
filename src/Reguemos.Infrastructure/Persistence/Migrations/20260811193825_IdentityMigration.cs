@@ -12,7 +12,7 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "HidrtbRol",
+                name: "RegutbRol",
                 columns: table => new
                 {
                     Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
@@ -22,11 +22,11 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_HidrtbRol", x => x.Id);
+                    table.PrimaryKey("PK_RegutbRol", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
-                name: "HidrtbUsuario",
+                name: "RegutbUsuario",
                 columns: table => new
                 {
                     Usua_Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
@@ -53,16 +53,16 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_HidrtbUsuario", x => x.Usua_Id);
+                    table.PrimaryKey("PK_RegutbUsuario", x => x.Usua_Id);
                     table.ForeignKey(
-                        name: "FK_HidrtbUsuario_HidrtbCiudad_Ciu_Id",
+                        name: "FK_RegutbUsuario_RegutbCiudad_Ciu_Id",
                         column: x => x.Ciu_Id,
-                        principalTable: "HidrtbCiudad",
+                        principalTable: "RegutbCiudad",
                         principalColumn: "Ciu_Id");
                 });
 
             migrationBuilder.CreateTable(
-                name: "HidrtbRolClaim",
+                name: "RegutbRolClaim",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
@@ -73,17 +73,17 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_HidrtbRolClaim", x => x.Id);
+                    table.PrimaryKey("PK_RegutbRolClaim", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_HidrtbRolClaim_HidrtbRol_RoleId",
+                        name: "FK_RegutbRolClaim_RegutbRol_RoleId",
                         column: x => x.RoleId,
-                        principalTable: "HidrtbRol",
+                        principalTable: "RegutbRol",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
-                name: "HidrtbUsuarioClaim",
+                name: "RegutbUsuarioClaim",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
@@ -94,17 +94,17 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_HidrtbUsuarioClaim", x => x.Id);
+                    table.PrimaryKey("PK_RegutbUsuarioClaim", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_HidrtbUsuarioClaim_HidrtbUsuario_UserId",
+                        name: "FK_RegutbUsuarioClaim_RegutbUsuario_UserId",
                         column: x => x.UserId,
-                        principalTable: "HidrtbUsuario",
+                        principalTable: "RegutbUsuario",
                         principalColumn: "Usua_Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
-                name: "HidrtbUsuarioLogin",
+                name: "RegutbUsuarioLogin",
                 columns: table => new
                 {
                     LoginProvider = table.Column<string>(type: "nvarchar(450)", nullable: false),
@@ -114,17 +114,17 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_HidrtbUsuarioLogin", x => new { x.LoginProvider, x.ProviderKey });
+                    table.PrimaryKey("PK_RegutbUsuarioLogin", x => new { x.LoginProvider, x.ProviderKey });
                     table.ForeignKey(
-                        name: "FK_HidrtbUsuarioLogin_HidrtbUsuario_UserId",
+                        name: "FK_RegutbUsuarioLogin_RegutbUsuario_UserId",
                         column: x => x.UserId,
-                        principalTable: "HidrtbUsuario",
+                        principalTable: "RegutbUsuario",
                         principalColumn: "Usua_Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
-                name: "HidrtbUsuarioRol",
+                name: "RegutbUsuarioRol",
                 columns: table => new
                 {
                     UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
@@ -132,23 +132,23 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_HidrtbUsuarioRol", x => new { x.UserId, x.RoleId });
+                    table.PrimaryKey("PK_RegutbUsuarioRol", x => new { x.UserId, x.RoleId });
                     table.ForeignKey(
-                        name: "FK_HidrtbUsuarioRol_HidrtbRol_RoleId",
+                        name: "FK_RegutbUsuarioRol_RegutbRol_RoleId",
                         column: x => x.RoleId,
-                        principalTable: "HidrtbRol",
+                        principalTable: "RegutbRol",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_HidrtbUsuarioRol_HidrtbUsuario_UserId",
+                        name: "FK_RegutbUsuarioRol_RegutbUsuario_UserId",
                         column: x => x.UserId,
-                        principalTable: "HidrtbUsuario",
+                        principalTable: "RegutbUsuario",
                         principalColumn: "Usua_Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
-                name: "HidrtbUsuarioToken",
+                name: "RegutbUsuarioToken",
                 columns: table => new
                 {
                     UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
@@ -158,57 +158,57 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_HidrtbUsuarioToken", x => new { x.UserId, x.LoginProvider, x.Name });
+                    table.PrimaryKey("PK_RegutbUsuarioToken", x => new { x.UserId, x.LoginProvider, x.Name });
                     table.ForeignKey(
-                        name: "FK_HidrtbUsuarioToken_HidrtbUsuario_UserId",
+                        name: "FK_RegutbUsuarioToken_RegutbUsuario_UserId",
                         column: x => x.UserId,
-                        principalTable: "HidrtbUsuario",
+                        principalTable: "RegutbUsuario",
                         principalColumn: "Usua_Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
                 name: "RoleNameIndex",
-                table: "HidrtbRol",
+                table: "RegutbRol",
                 column: "NormalizedName",
                 unique: true,
                 filter: "[NormalizedName] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
-                name: "IX_HidrtbRolClaim_RoleId",
-                table: "HidrtbRolClaim",
+                name: "IX_RegutbRolClaim_RoleId",
+                table: "RegutbRolClaim",
                 column: "RoleId");
 
             migrationBuilder.CreateIndex(
                 name: "EmailIndex",
-                table: "HidrtbUsuario",
+                table: "RegutbUsuario",
                 column: "NormalizedEmail");
 
             migrationBuilder.CreateIndex(
-                name: "IX_HidrtbUsuario_Ciu_Id",
-                table: "HidrtbUsuario",
+                name: "IX_RegutbUsuario_Ciu_Id",
+                table: "RegutbUsuario",
                 column: "Ciu_Id");
 
             migrationBuilder.CreateIndex(
                 name: "UserNameIndex",
-                table: "HidrtbUsuario",
+                table: "RegutbUsuario",
                 column: "NormalizedUserName",
                 unique: true,
                 filter: "[NormalizedUserName] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
-                name: "IX_HidrtbUsuarioClaim_UserId",
-                table: "HidrtbUsuarioClaim",
+                name: "IX_RegutbUsuarioClaim_UserId",
+                table: "RegutbUsuarioClaim",
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_HidrtbUsuarioLogin_UserId",
-                table: "HidrtbUsuarioLogin",
+                name: "IX_RegutbUsuarioLogin_UserId",
+                table: "RegutbUsuarioLogin",
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_HidrtbUsuarioRol_RoleId",
-                table: "HidrtbUsuarioRol",
+                name: "IX_RegutbUsuarioRol_RoleId",
+                table: "RegutbUsuarioRol",
                 column: "RoleId");
         }
 
@@ -216,25 +216,25 @@ namespace Reguemos.Infrastructure.Persistence.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "HidrtbRolClaim");
+                name: "RegutbRolClaim");
 
             migrationBuilder.DropTable(
-                name: "HidrtbUsuarioClaim");
+                name: "RegutbUsuarioClaim");
 
             migrationBuilder.DropTable(
-                name: "HidrtbUsuarioLogin");
+                name: "RegutbUsuarioLogin");
 
             migrationBuilder.DropTable(
-                name: "HidrtbUsuarioRol");
+                name: "RegutbUsuarioRol");
 
             migrationBuilder.DropTable(
-                name: "HidrtbUsuarioToken");
+                name: "RegutbUsuarioToken");
 
             migrationBuilder.DropTable(
-                name: "HidrtbRol");
+                name: "RegutbRol");
 
             migrationBuilder.DropTable(
-                name: "HidrtbUsuario");
+                name: "RegutbUsuario");
         }
     }
 }

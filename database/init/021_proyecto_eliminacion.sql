@@ -5,12 +5,12 @@
 USE [dbReguemos];
 GO
 
-IF COL_LENGTH(N'dbo.HidrtbProyecto', N'Proy_FechaEliminacion') IS NULL
-    ALTER TABLE dbo.HidrtbProyecto ADD Proy_FechaEliminacion DATETIME2(7) NULL;
+IF COL_LENGTH(N'dbo.RegutbProyecto', N'Proy_FechaEliminacion') IS NULL
+    ALTER TABLE dbo.RegutbProyecto ADD Proy_FechaEliminacion DATETIME2(7) NULL;
 GO
 
-IF COL_LENGTH(N'dbo.HidrtbProyectoEstacion', N'Prest_Retenido') IS NULL
-    ALTER TABLE dbo.HidrtbProyectoEstacion
+IF COL_LENGTH(N'dbo.RegutbProyectoEstacion', N'Prest_Retenido') IS NULL
+    ALTER TABLE dbo.RegutbProyectoEstacion
         ADD Prest_Retenido BIT NOT NULL
-            CONSTRAINT DF_HidrtbProyectoEstacion_Retenido DEFAULT (0);
+            CONSTRAINT DF_RegutbProyectoEstacion_Retenido DEFAULT (0);
 GO

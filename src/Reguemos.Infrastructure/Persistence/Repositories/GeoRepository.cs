@@ -80,14 +80,14 @@ public sealed class GeoRepository : IGeoRepository
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<HidrtbPais>> ListPaisesAsync(
+    public async Task<IReadOnlyList<RegutbPais>> ListPaisesAsync(
         CancellationToken cancellationToken = default)
     {
         return await _db.Paises.AsNoTracking().ToListAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<HidrtbDepartamento>> ListDepartamentosByPaisIdAsync(
+    public async Task<IReadOnlyList<RegutbDepartamento>> ListDepartamentosByPaisIdAsync(
         int paisId,
         CancellationToken cancellationToken = default)
     {
@@ -98,7 +98,7 @@ public sealed class GeoRepository : IGeoRepository
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<HidrtbCiudad>> ListCiudadesByDepoIdAsync(
+    public async Task<IReadOnlyList<RegutbCiudad>> ListCiudadesByDepoIdAsync(
         int depoId,
         CancellationToken cancellationToken = default)
     {

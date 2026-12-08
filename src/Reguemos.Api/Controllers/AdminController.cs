@@ -407,7 +407,7 @@ public class AdminController : ControllerBase
 
     private AdminUserDto ToDto(
         ApplicationUser u,
-        IReadOnlyList<HidrtbProyecto> projects,
+        IReadOnlyList<RegutbProyecto> projects,
         bool isSuperUser)
     {
         var email = (u.Email ?? string.Empty).Trim();

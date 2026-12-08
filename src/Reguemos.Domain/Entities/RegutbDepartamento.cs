@@ -3,7 +3,7 @@ namespace Reguemos.Domain.Entities;
 /// <summary>
 /// Catálogo de departamentos / provincias.
 /// </summary>
-public class HidrtbDepartamento
+public class RegutbDepartamento
 {
     /// <summary>Identificador del departamento.</summary>
     public int DepoId { get; set; }
@@ -18,8 +18,8 @@ public class HidrtbDepartamento
     public string DepoNombre { get; set; } = string.Empty;
 
     /// <summary>País navegación.</summary>
-    public HidrtbPais? Pais { get; set; }
+    public RegutbPais? Pais { get; set; }
 
     /// <summary>Ciudades del departamento.</summary>
-    public ICollection<HidrtbCiudad> Ciudades { get; set; } = new List<HidrtbCiudad>();
+    public ICollection<RegutbCiudad> Ciudades { get; set; } = new List<RegutbCiudad>();
 }

@@ -8,31 +8,31 @@ USE [dbReguemos];
 GO
 
 /* -------- Ciudad -------- */
-IF COL_LENGTH('dbo.HidrtbCiudad', 'Pais_Id') IS NOT NULL
+IF COL_LENGTH('dbo.RegutbCiudad', 'Pais_Id') IS NOT NULL
 BEGIN
-    IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_HidrtbCiudad_Pais')
-        ALTER TABLE dbo.HidrtbCiudad DROP CONSTRAINT FK_HidrtbCiudad_Pais;
+    IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_RegutbCiudad_Pais')
+        ALTER TABLE dbo.RegutbCiudad DROP CONSTRAINT FK_RegutbCiudad_Pais;
 
-    IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UQ_HidrtbCiudad_Cod' AND object_id = OBJECT_ID(N'dbo.HidrtbCiudad'))
-        ALTER TABLE dbo.HidrtbCiudad DROP CONSTRAINT UQ_HidrtbCiudad_Cod;
+    IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UQ_RegutbCiudad_Cod' AND object_id = OBJECT_ID(N'dbo.RegutbCiudad'))
+        ALTER TABLE dbo.RegutbCiudad DROP CONSTRAINT UQ_RegutbCiudad_Cod;
 
-    ALTER TABLE dbo.HidrtbCiudad DROP COLUMN Pais_Id;
+    ALTER TABLE dbo.RegutbCiudad DROP COLUMN Pais_Id;
 END
 GO
 
-IF COL_LENGTH('dbo.HidrtbCiudad', 'Depo_Cod') IS NOT NULL
+IF COL_LENGTH('dbo.RegutbCiudad', 'Depo_Cod') IS NOT NULL
 BEGIN
-    ALTER TABLE dbo.HidrtbCiudad DROP COLUMN Depo_Cod;
+    ALTER TABLE dbo.RegutbCiudad DROP COLUMN Depo_Cod;
 END
 GO
 
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UQ_HidrtbCiudad_Depo_Cod' AND object_id = OBJECT_ID(N'dbo.HidrtbCiudad'))
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UQ_RegutbCiudad_Depo_Cod' AND object_id = OBJECT_ID(N'dbo.RegutbCiudad'))
 BEGIN
-    ALTER TABLE dbo.HidrtbCiudad
-        ADD CONSTRAINT UQ_HidrtbCiudad_Depo_Cod UNIQUE (Depo_Id, Ciu_Cod);
+    ALTER TABLE dbo.RegutbCiudad
+        ADD CONSTRAINT UQ_RegutbCiudad_Depo_Cod UNIQUE (Depo_Id, Ciu_Cod);
 END
 GO
 
--- HidrtbUsuario is managed by EF Core (ASP.NET Identity).
+-- RegutbUsuario is managed by EF Core (ASP.NET Identity).
 -- No manual schema changes needed here.
 GO

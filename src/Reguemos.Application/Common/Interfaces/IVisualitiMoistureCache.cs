@@ -34,6 +34,12 @@ public interface IVisualitiMoistureCache
     /// <summary>Guarda la última lectura con TTL.</summary>
     void SetLatest(string physicalSerial, VisualitiReading? reading, TimeSpan ttl);
 
+    /// <summary>Olvida la última lectura y el histórico de ese serial.</summary>
+    void ForgetLatest(string physicalSerial);
+
+    /// <summary>Descarta el inventario construido para volver a pedirlo a Visualiti.</summary>
+    void InvalidateInventory();
+
     /// <summary>Histórico cacheado por serial y rango.</summary>
     bool TryGetHistory(
         string physicalSerial,

@@ -110,7 +110,7 @@ public class SensorsController : ControllerBase
     private async Task<bool> CanConsultAsync(string sensorId, CancellationToken cancellationToken)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-        var isAdmin = User.IsInRole(AppRoles.Admin);
+        var isAdmin = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.SuperUser);
         return await _assignments.CanUserConsultSensorAsync(
             userId,
             isAdmin,

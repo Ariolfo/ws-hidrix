@@ -105,6 +105,11 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IGeoRepository, GeoRepository>();
         services.AddScoped<IGeoCountryLocator, GeoCountryLocator>();
+        services.AddHttpClient<IRegistrationLocationService, RegistrationLocationService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(5);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Reguemos/1.0 (registro agricultores)");
+        });
         services.AddScoped<ISensorCatalogService, SensorCatalogService>();
         services.AddScoped<IStationAssignmentService, StationAssignmentService>();
         services.AddHostedService<ProjectRetentionHostedService>();

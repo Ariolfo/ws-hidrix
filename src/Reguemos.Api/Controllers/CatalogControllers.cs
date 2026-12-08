@@ -240,7 +240,7 @@ public class CatalogSensorsController : ControllerBase
         }
     }
 
-    /// <summary>Guarda CC estimada, método y fecha en HidrtbSensorMeta.</summary>
+    /// <summary>Guarda CC estimada, método y fecha en RegutbSensorMeta.</summary>
     [HttpPatch("{id:int}/estimated-field-capacity")]
     [ProducesResponseType(typeof(ApiResponse<CatalogSensorDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

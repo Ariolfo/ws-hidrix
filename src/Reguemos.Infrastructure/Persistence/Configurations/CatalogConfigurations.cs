@@ -4,13 +4,13 @@ using Reguemos.Domain.Entities;
 
 namespace Reguemos.Infrastructure.Persistence.Configurations;
 
-/// <summary>Configuración EF de HidrtbRed.</summary>
-public class HidrtbRedConfiguration : IEntityTypeConfiguration<HidrtbRed>
+/// <summary>Configuración EF de RegutbRed.</summary>
+public class RegutbRedConfiguration : IEntityTypeConfiguration<RegutbRed>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbRed> builder)
+    public void Configure(EntityTypeBuilder<RegutbRed> builder)
     {
-        builder.ToTable("HidrtbRed", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbRed", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.RedId);
         builder.Property(x => x.RedId).HasColumnName("Red_Id").ValueGeneratedOnAdd();
         builder.Property(x => x.RedNombre).HasColumnName("Red_Nombre").HasMaxLength(50).IsRequired();
@@ -24,13 +24,13 @@ public class HidrtbRedConfiguration : IEntityTypeConfiguration<HidrtbRed>
     }
 }
 
-/// <summary>Configuración EF de HidrtbCultivo.</summary>
-public class HidrtbCultivoConfiguration : IEntityTypeConfiguration<HidrtbCultivo>
+/// <summary>Configuración EF de RegutbCultivo.</summary>
+public class RegutbCultivoConfiguration : IEntityTypeConfiguration<RegutbCultivo>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbCultivo> builder)
+    public void Configure(EntityTypeBuilder<RegutbCultivo> builder)
     {
-        builder.ToTable("HidrtbCultivo", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbCultivo", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.CultId);
         builder.Property(x => x.CultId).HasColumnName("Cult_Id").ValueGeneratedOnAdd();
         builder.Property(x => x.CultNombre).HasColumnName("Cult_Nombre").HasMaxLength(100).IsRequired();
@@ -44,13 +44,13 @@ public class HidrtbCultivoConfiguration : IEntityTypeConfiguration<HidrtbCultivo
     }
 }
 
-/// <summary>Configuración EF de HidrtbSensorMeta.</summary>
-public class HidrtbSensorMetaConfiguration : IEntityTypeConfiguration<HidrtbSensorMeta>
+/// <summary>Configuración EF de RegutbSensorMeta.</summary>
+public class RegutbSensorMetaConfiguration : IEntityTypeConfiguration<RegutbSensorMeta>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbSensorMeta> builder)
+    public void Configure(EntityTypeBuilder<RegutbSensorMeta> builder)
     {
-        builder.ToTable("HidrtbSensorMeta", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbSensorMeta", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.MetaId);
         builder.Property(x => x.MetaId).HasColumnName("Meta_Id").ValueGeneratedOnAdd();
         builder.Property(x => x.SensNombre).HasColumnName("Sens_Nombre").HasMaxLength(50).IsRequired();
@@ -67,13 +67,13 @@ public class HidrtbSensorMetaConfiguration : IEntityTypeConfiguration<HidrtbSens
     }
 }
 
-/// <summary>Configuración EF de HidrtbMetodoCC.</summary>
-public class HidrtbMetodoCCConfiguration : IEntityTypeConfiguration<HidrtbMetodoCC>
+/// <summary>Configuración EF de RegutbMetodoCC.</summary>
+public class RegutbMetodoCCConfiguration : IEntityTypeConfiguration<RegutbMetodoCC>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbMetodoCC> builder)
+    public void Configure(EntityTypeBuilder<RegutbMetodoCC> builder)
     {
-        builder.ToTable("HidrtbMetodoCC", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbMetodoCC", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.MetoId);
         builder.Property(x => x.MetoId).HasColumnName("Meto_Id").ValueGeneratedOnAdd();
         builder.Property(x => x.MetoNombre).HasColumnName("Meto_Nombre").HasMaxLength(120).IsRequired();
@@ -85,13 +85,13 @@ public class HidrtbMetodoCCConfiguration : IEntityTypeConfiguration<HidrtbMetodo
     }
 }
 
-/// <summary>Configuración EF de HidrtbProyecto.</summary>
-public class HidrtbProyectoConfiguration : IEntityTypeConfiguration<HidrtbProyecto>
+/// <summary>Configuración EF de RegutbProyecto.</summary>
+public class RegutbProyectoConfiguration : IEntityTypeConfiguration<RegutbProyecto>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbProyecto> builder)
+    public void Configure(EntityTypeBuilder<RegutbProyecto> builder)
     {
-        builder.ToTable("HidrtbProyecto", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbProyecto", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.ProyId);
         builder.Property(x => x.ProyId).HasColumnName("Proy_Id").ValueGeneratedOnAdd();
         builder.Property(x => x.ProyNombre).HasColumnName("Proy_Nombre").HasMaxLength(120).IsRequired();
@@ -108,13 +108,13 @@ public class HidrtbProyectoConfiguration : IEntityTypeConfiguration<HidrtbProyec
     }
 }
 
-/// <summary>Configuración EF de HidrtbProyectoEstacion.</summary>
-public class HidrtbProyectoEstacionConfiguration : IEntityTypeConfiguration<HidrtbProyectoEstacion>
+/// <summary>Configuración EF de RegutbProyectoEstacion.</summary>
+public class RegutbProyectoEstacionConfiguration : IEntityTypeConfiguration<RegutbProyectoEstacion>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbProyectoEstacion> builder)
+    public void Configure(EntityTypeBuilder<RegutbProyectoEstacion> builder)
     {
-        builder.ToTable("HidrtbProyectoEstacion", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbProyectoEstacion", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.PrestId);
         builder.Property(x => x.PrestId).HasColumnName("Prest_Id").ValueGeneratedOnAdd();
         builder.Property(x => x.ProyId).HasColumnName("Proy_Id");
@@ -128,13 +128,13 @@ public class HidrtbProyectoEstacionConfiguration : IEntityTypeConfiguration<Hidr
     }
 }
 
-/// <summary>Configuración EF de HidrtbUsuarioEstacion.</summary>
-public class HidrtbUsuarioEstacionConfiguration : IEntityTypeConfiguration<HidrtbUsuarioEstacion>
+/// <summary>Configuración EF de RegutbUsuarioEstacion.</summary>
+public class RegutbUsuarioEstacionConfiguration : IEntityTypeConfiguration<RegutbUsuarioEstacion>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbUsuarioEstacion> builder)
+    public void Configure(EntityTypeBuilder<RegutbUsuarioEstacion> builder)
     {
-        builder.ToTable("HidrtbUsuarioEstacion", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbUsuarioEstacion", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.UsestId);
         builder.Property(x => x.UsestId).HasColumnName("Usest_Id").ValueGeneratedOnAdd();
         builder.Property(x => x.UsuaId).HasColumnName("Usua_Id").HasMaxLength(450).IsRequired();

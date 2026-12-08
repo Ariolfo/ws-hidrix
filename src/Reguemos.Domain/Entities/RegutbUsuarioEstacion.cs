@@ -1,7 +1,7 @@
 namespace Reguemos.Domain.Entities;
 
 /// <summary>Estación Visualiti asignada a un agricultor (usuario).</summary>
-public class HidrtbUsuarioEstacion
+public class RegutbUsuarioEstacion
 {
     /// <summary>Identificador interno.</summary>
     public int UsestId { get; set; }
@@ -25,5 +25,5 @@ public class HidrtbUsuarioEstacion
     public DateTime UsestFechaActualizacion { get; set; }
 
     /// <summary>Navegación al cultivo.</summary>
-    public HidrtbCultivo? Cultivo { get; set; }
+    public RegutbCultivo? Cultivo { get; set; }
 }

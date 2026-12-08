@@ -92,7 +92,7 @@ public sealed class IrrigationCalculationService : IIrrigationCalculationService
         }
 
         var now = DateTime.UtcNow;
-        var entity = new HidrtbCalculoRiego
+        var entity = new RegutbCalculoRiego
         {
             UsuaId = userId,
             CalcCultivoNombre = cropName,
@@ -126,7 +126,7 @@ public sealed class IrrigationCalculationService : IIrrigationCalculationService
         }
     }
 
-    private static IrrigationCalculationDto ToDto(HidrtbCalculoRiego c) => new()
+    private static IrrigationCalculationDto ToDto(RegutbCalculoRiego c) => new()
     {
         Id = c.CalcId,
         CropName = c.CalcCultivoNombre,

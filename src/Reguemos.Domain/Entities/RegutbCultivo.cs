@@ -3,7 +3,7 @@ namespace Reguemos.Domain.Entities;
 /// <summary>
 /// Cultivo con parámetros de capacidad de campo / decisión de riego.
 /// </summary>
-public class HidrtbCultivo
+public class RegutbCultivo
 {
     /// <summary>Identificador del cultivo.</summary>
     public int CultId { get; set; }
@@ -30,5 +30,5 @@ public class HidrtbCultivo
     public DateTime CultFechaActualizacion { get; set; }
 
     /// <summary>Metadatos de sensores asociados.</summary>
-    public ICollection<HidrtbSensorMeta> SensorMetas { get; set; } = new List<HidrtbSensorMeta>();
+    public ICollection<RegutbSensorMeta> SensorMetas { get; set; } = new List<RegutbSensorMeta>();
 }

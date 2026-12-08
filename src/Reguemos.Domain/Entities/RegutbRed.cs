@@ -3,7 +3,7 @@ namespace Reguemos.Domain.Entities;
 /// <summary>
 /// Red de sensores vinculada a un país.
 /// </summary>
-public class HidrtbRed
+public class RegutbRed
 {
     /// <summary>Identificador de la red.</summary>
     public int RedId { get; set; }
@@ -18,5 +18,5 @@ public class HidrtbRed
     public int? RedVisualitiId { get; set; }
 
     /// <summary>Navegación al país.</summary>
-    public HidrtbPais? Pais { get; set; }
+    public RegutbPais? Pais { get; set; }
 }

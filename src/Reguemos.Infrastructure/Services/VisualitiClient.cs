@@ -48,23 +48,37 @@ public partial class VisualitiClient : IVisualitiClient
     private TimeSpan MetaTtl => _options.MetaCacheTtl;
 
     /// <inheritdoc />
+    public Task<VisualitiReading?> GetLatestReadingCachedAsync(
+        string sensorSerial,
+        CancellationToken cancellationToken = default) =>
+        GetLatestReadingCachedAsync(sensorSerial, force: false, cancellationToken);
+
+    /// <inheritdoc />
     public async Task<VisualitiReading?> GetLatestReadingCachedAsync(
         string sensorSerial,
+        bool force,
         CancellationToken cancellationToken = default)
     {
         var physicalSerial = SensorCatalog.SplitLogicalId(sensorSerial).Physical;
 
-        if (_cache.TryGetLatest(physicalSerial, out var cachedLatest))
+        if (force)
+        {
+            _cache.ForgetLatest(physicalSerial);
+        }
+        else if (_cache.TryGetLatest(physicalSerial, out var cachedLatest))
         {
             return cachedLatest;
         }
 
-        // Preferir último punto de cualquier serie histórica en caché (no dispara Visualiti).
-        var fromHistory = _cache.FindLatestFromHistory(physicalSerial);
-        if (fromHistory is not null)
+        if (!force)
         {
-            _cache.SetLatest(physicalSerial, fromHistory, LatestTtl);
-            return fromHistory;
+            // Preferir último punto de cualquier serie histórica en caché (no dispara Visualiti).
+            var fromHistory = _cache.FindLatestFromHistory(physicalSerial);
+            if (fromHistory is not null)
+            {
+                _cache.SetLatest(physicalSerial, fromHistory, LatestTtl);
+                return fromHistory;
+            }
         }
 
         try
@@ -72,7 +86,6 @@ public partial class VisualitiClient : IVisualitiClient
             // El mapa solo necesita el último punto. No amplía a 180 días:
             // esa ampliación queda para el histórico al abrir el sensor.
             var readings = await FetchLatestWindowOnlyAsync(
-                sensorSerial,
                 physicalSerial,
                 cancellationToken);
             var latest = readings.LastOrDefault();
@@ -303,11 +316,9 @@ public partial class VisualitiClient : IVisualitiClient
             return [];
         }
 
-        var timeZoneId = await ResolveTimeZoneForSerialAsync(sensorSerial, cancellationToken);
-
         try
         {
-            var requested = await FetchRawAsync(stationNum.Value, since, timeZoneId, cancellationToken);
+            var requested = await FetchRawAsync(stationNum.Value, since, cancellationToken);
             if (requested.Count > 0)
             {
                 return requested;
@@ -329,7 +340,7 @@ public partial class VisualitiClient : IVisualitiClient
                 stationNum,
                 fallbackSince);
 
-            var expanded = await FetchRawAsync(stationNum.Value, fallbackSince, timeZoneId, cancellationToken);
+            var expanded = await FetchRawAsync(stationNum.Value, fallbackSince, cancellationToken);
             if (expanded.Count == 0)
             {
                 return [];
@@ -397,7 +408,6 @@ public partial class VisualitiClient : IVisualitiClient
     /// Últimos 7 días, sin el reintento de 180 días del histórico.
     /// </summary>
     private async Task<IReadOnlyList<VisualitiReading>> FetchLatestWindowOnlyAsync(
-        string sensorSerial,
         string physicalSerial,
         CancellationToken cancellationToken)
     {
@@ -412,28 +422,25 @@ public partial class VisualitiClient : IVisualitiClient
             return [];
         }
 
-        var timeZoneId = await ResolveTimeZoneForSerialAsync(sensorSerial, cancellationToken);
-        var since = HistoryRangeHelper.ToSince("7d", timeZoneId);
-        return await FetchRawAsync(stationNum.Value, since, timeZoneId, cancellationToken);
+        var since = HistoryRangeHelper.ToSince("7d");
+        return await FetchRawAsync(stationNum.Value, since, cancellationToken);
     }
 
     private Task<List<VisualitiReading>> FetchRawAsync(
         int stationNum,
         DateTimeOffset since,
-        string timeZoneId,
         CancellationToken cancellationToken)
     {
         var key = $"visualiti-data:{stationNum}:{since.ToUnixTimeSeconds() / 60}";
         return _cache.RunSingleFlightAsync(
             key,
-            _ => FetchRawCoreAsync(stationNum, since, timeZoneId),
+            _ => FetchRawCoreAsync(stationNum, since),
             cancellationToken);
     }
 
     private async Task<List<VisualitiReading>> FetchRawCoreAsync(
         int stationNum,
-        DateTimeOffset since,
-        string timeZoneId)
+        DateTimeOffset since)
     {
         _logger.LogInformation(
             "Consultando datos Visualiti estación {Station} desde {Since:u}",
@@ -462,7 +469,7 @@ public partial class VisualitiClient : IVisualitiClient
 
         await using var stream = await response.Content.ReadAsStreamAsync(CancellationToken.None);
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: CancellationToken.None);
-        return ParsePayload(doc.RootElement, stationNum, timeZoneId);
+        return ParsePayload(doc.RootElement, stationNum);
     }
 
     private async Task<string> ResolveTimeZoneForSerialAsync(
@@ -493,8 +500,7 @@ public partial class VisualitiClient : IVisualitiClient
     /// </summary>
     public static List<VisualitiReading> ParsePayload(
         JsonElement root,
-        int stationNum = 0,
-        string timeZoneId = CountryTimeZoneResolver.DefaultTimeZoneId)
+        int stationNum = 0)
     {
         if (root.TryGetProperty("detail", out var detailEl))
         {
@@ -539,7 +545,7 @@ public partial class VisualitiClient : IVisualitiClient
 
             result.Add(new VisualitiReading
             {
-                FechaHora = ParseReadingTimestamp(timestampRaw ?? period.Name, timeZoneId),
+                FechaHora = ParseReadingTimestamp(timestampRaw ?? period.Name),
                 Valores = channels,
             });
         }
@@ -883,19 +889,17 @@ public partial class VisualitiClient : IVisualitiClient
     }
 
     /// <summary>
-    /// Parsea timestamps Visualiti (hora local del país) con hora de 1 o 2 dígitos.
+    /// Parsea timestamps Visualiti. El texto no trae zona y la hora es UTC,
+    /// con uno o dos dígitos.
     /// </summary>
-    public static DateTimeOffset ParseReadingTimestamp(
-        string raw,
-        string timeZoneId = CountryTimeZoneResolver.DefaultTimeZoneId)
+    public static DateTimeOffset ParseReadingTimestamp(string raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
             return DateTimeOffset.UtcNow;
         }
 
-        var tz = CountryTimeZoneResolver.GetTimeZone(timeZoneId);
-
+        var text = raw.Trim();
         string[] formats =
         [
             "yyyy-MM-dd HH:mm",
@@ -907,25 +911,23 @@ public partial class VisualitiClient : IVisualitiClient
         foreach (var fmt in formats)
         {
             if (DateTime.TryParseExact(
-                    raw,
+                    text,
                     fmt,
                     CultureInfo.InvariantCulture,
                     DateTimeStyles.None,
-                    out var local))
+                    out var utcWall))
             {
-                var offset = tz.GetUtcOffset(local);
-                return new DateTimeOffset(local, offset);
+                return new DateTimeOffset(utcWall, TimeSpan.Zero);
             }
         }
 
         if (DateTime.TryParse(
-                raw,
+                text,
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.None,
                 out var loose))
         {
-            var offset = tz.GetUtcOffset(loose);
-            return new DateTimeOffset(loose, offset);
+            return new DateTimeOffset(loose, TimeSpan.Zero);
         }
 
         return DateTimeOffset.UtcNow;

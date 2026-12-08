@@ -94,6 +94,35 @@ public class GeoCountryDto
     public string Name { get; set; } = string.Empty;
 }
 
+/// <summary>País, departamento y municipio sugeridos desde la ubicación del teléfono.</summary>
+public class GeoPlaceSuggestionDto
+{
+    /// <summary>Id de país.</summary>
+    public int? CountryId { get; set; }
+
+    /// <summary>Nombre del país.</summary>
+    public string? CountryName { get; set; }
+
+    /// <summary>Id de departamento.</summary>
+    public int? DepartmentId { get; set; }
+
+    /// <summary>Nombre del departamento.</summary>
+    public string? DepartmentName { get; set; }
+
+    /// <summary>Id de municipio.</summary>
+    public int? CityId { get; set; }
+
+    /// <summary>Nombre del municipio.</summary>
+    public string? CityName { get; set; }
+}
+
+/// <summary>Usuario disponible sugerido para el registro.</summary>
+public class UserNameSuggestionDto
+{
+    /// <summary>Usuario en minúsculas.</summary>
+    public string UserName { get; set; } = string.Empty;
+}
+
 /// <summary>Departamento del catálogo geo.</summary>
 public class GeoDepartmentDto
 {

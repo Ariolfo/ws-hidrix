@@ -13,22 +13,34 @@ namespace Reguemos.Application.Tests;
 public class VisualitiParseTests
 {
     [Theory]
-    [InlineData("2026-07-15 9:00", "America/Bogota", 9, 0, -5)]
-    [InlineData("2026-07-15 09:00", "America/Bogota", 9, 0, -5)]
-    [InlineData("2026-07-15 9:00:00", "America/Bogota", 9, 0, -5)]
-    [InlineData("2026-07-15 9:00", "America/Tegucigalpa", 9, 0, -6)]
-    public void ParseReadingTimestamp_InterpretsVisualitiAsCountryLocalTime(
+    [InlineData("2026-07-15 9:00", 9, 0)]
+    [InlineData("2026-07-15 09:00", 9, 0)]
+    [InlineData("2026-07-15 9:00:00", 9, 0)]
+    [InlineData("2026-12-07 23:00", 23, 0)]
+    public void ParseReadingTimestamp_InterpretsVisualitiAsUtc(
         string raw,
-        string timeZoneId,
-        int localHour,
-        int localMinute,
-        int expectedOffsetHours)
+        int hour,
+        int minute)
     {
-        var ts = VisualitiClient.ParseReadingTimestamp(raw, timeZoneId);
-        ts.Hour.Should().Be(localHour);
-        ts.Minute.Should().Be(localMinute);
-        ts.Offset.Should().Be(TimeSpan.FromHours(expectedOffsetHours));
-        ts.UtcDateTime.Hour.Should().Be(localHour - expectedOffsetHours);
+        var ts = VisualitiClient.ParseReadingTimestamp(raw);
+        ts.Hour.Should().Be(hour);
+        ts.Minute.Should().Be(minute);
+        ts.Offset.Should().Be(TimeSpan.Zero);
+        ts.UtcDateTime.Hour.Should().Be(hour);
+    }
+
+    [Fact]
+    public void ParseReadingTimestamp_UtcConvertsToStationCountry()
+    {
+        var ts = VisualitiClient.ParseReadingTimestamp("2026-12-07 23:00");
+        var bogota = TimeZoneInfo.ConvertTime(
+            ts,
+            CountryTimeZoneResolver.GetTimeZone("America/Bogota"));
+        bogota.Hour.Should().Be(18);
+        var tegucigalpa = TimeZoneInfo.ConvertTime(
+            ts,
+            CountryTimeZoneResolver.GetTimeZone("America/Tegucigalpa"));
+        tegucigalpa.Hour.Should().Be(17);
     }
 
     [Fact]
@@ -53,10 +65,10 @@ public class VisualitiParseTests
         }
         """;
         using var doc = JsonDocument.Parse(json);
-        var rows = VisualitiClient.ParsePayload(doc.RootElement, 316, "America/Bogota");
+        var rows = VisualitiClient.ParsePayload(doc.RootElement, 316);
         rows.Should().HaveCount(1);
         rows[0].FechaHora.Hour.Should().Be(9);
-        rows[0].FechaHora.Offset.Should().Be(TimeSpan.FromHours(-5));
+        rows[0].FechaHora.Offset.Should().Be(TimeSpan.Zero);
         rows[0].Valores[1].Should().BeApproximately(55.0, 0.01);
         rows[0].Valores[2].Should().BeApproximately(36.0, 0.01);
     }

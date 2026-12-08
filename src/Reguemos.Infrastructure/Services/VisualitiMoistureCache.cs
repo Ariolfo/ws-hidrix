@@ -128,6 +128,29 @@ public sealed class VisualitiMoistureCache : IVisualitiMoistureCache
     }
 
     /// <inheritdoc />
+    /// <inheritdoc />
+    public void ForgetLatest(string physicalSerial)
+    {
+        _latest.TryRemove(physicalSerial, out _);
+        var prefix = physicalSerial + "|";
+        foreach (var key in _history.Keys)
+        {
+            if (key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                _history.TryRemove(key, out _);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public void InvalidateInventory()
+    {
+        lock (_inventoryLock)
+        {
+            _inventory = null;
+        }
+    }
+
     public void SetLatest(string physicalSerial, VisualitiReading? reading, TimeSpan ttl)
     {
         _latest[physicalSerial] = new CacheEntry<VisualitiReading?>(

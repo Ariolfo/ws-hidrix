@@ -1,5 +1,6 @@
 using Mediator;
 using Microsoft.AspNetCore.Mvc;
+using Reguemos.Application.Common.Interfaces;
 using Reguemos.Application.Common.Models;
 using Reguemos.Application.DTOs;
 using Reguemos.Application.Features.Geo.Queries.GetCities;
@@ -16,13 +17,15 @@ namespace Reguemos.Api.Controllers;
 public class GeoController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IRegistrationLocationService _places;
 
     /// <summary>
     /// Inicializa el controlador.
     /// </summary>
-    public GeoController(IMediator mediator)
+    public GeoController(IMediator mediator, IRegistrationLocationService places)
     {
         _mediator = mediator;
+        _places = places;
     }
 
     /// <summary>
@@ -35,6 +38,25 @@ public class GeoController : ControllerBase
     {
         var data = await _mediator.Send(new GetCountriesQuery(), cancellationToken);
         return Ok(ApiResponse<IReadOnlyList<GeoCountryDto>>.Ok(data));
+    }
+
+    /// <summary>
+    /// Sugiere país, departamento y municipio para el registro, a partir del GPS.
+    /// </summary>
+    [HttpGet("locate")]
+    [ProducesResponseType(typeof(ApiResponse<GeoPlaceSuggestionDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<GeoPlaceSuggestionDto>>> Locate(
+        [FromQuery] double lat,
+        [FromQuery] double lng,
+        CancellationToken cancellationToken)
+    {
+        if (lat is < -90 or > 90 || lng is < -180 or > 180)
+        {
+            return BadRequest(ApiResponse<GeoPlaceSuggestionDto>.Fail("Coordenadas no válidas."));
+        }
+
+        var data = await _places.SuggestAsync(lat, lng, cancellationToken);
+        return Ok(ApiResponse<GeoPlaceSuggestionDto>.Ok(data));
     }
 
     /// <summary>

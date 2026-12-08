@@ -12,7 +12,7 @@
 USE [dbReguemos];
 GO
 
-MERGE dbo.HidrtbPais AS t
+MERGE dbo.RegutbPais AS t
 USING (VALUES
     (218, N'ECUADOR', 2),
     (340, N'HONDURAS', 2)
@@ -23,24 +23,24 @@ WHEN NOT MATCHED THEN INSERT (Pais_Id, Pais_Nombre, Pais_Estado) VALUES (s.Pais_
 GO
 
 
-IF OBJECT_ID(N'dbo.HidrtbUsuario', N'U') IS NOT NULL
-    DELETE FROM dbo.HidrtbUsuario
+IF OBJECT_ID(N'dbo.RegutbUsuario', N'U') IS NOT NULL
+    DELETE FROM dbo.RegutbUsuario
     WHERE Ciu_Id IN (
         SELECT c.Ciu_Id
-        FROM dbo.HidrtbCiudad c
-        INNER JOIN dbo.HidrtbDepartamento d ON d.Depo_Id = c.Depo_Id
+        FROM dbo.RegutbCiudad c
+        INNER JOIN dbo.RegutbDepartamento d ON d.Depo_Id = c.Depo_Id
         WHERE d.Pais_Id IN (218, 340)
     );
 
 DELETE c
-FROM dbo.HidrtbCiudad c
-INNER JOIN dbo.HidrtbDepartamento d ON d.Depo_Id = c.Depo_Id
+FROM dbo.RegutbCiudad c
+INNER JOIN dbo.RegutbDepartamento d ON d.Depo_Id = c.Depo_Id
 WHERE d.Pais_Id IN (218, 340);
 
-DELETE FROM dbo.HidrtbDepartamento WHERE Pais_Id IN (218, 340);
+DELETE FROM dbo.RegutbDepartamento WHERE Pais_Id IN (218, 340);
 GO
 
-MERGE dbo.HidrtbDepartamento AS t
+MERGE dbo.RegutbDepartamento AS t
 USING (VALUES
     (2101, 218, N'01', N'GALÁPAGOS'),
     (2102, 218, N'02', N'AZUAY'),
@@ -72,7 +72,7 @@ WHEN MATCHED THEN UPDATE SET Pais_Id = s.Pais_Id, Depo_Code = s.Depo_Code, Depo_
 WHEN NOT MATCHED THEN INSERT (Depo_Id, Pais_Id, Depo_Code, Depo_Nombre) VALUES (s.Depo_Id, s.Pais_Id, s.Depo_Code, s.Depo_Nombre);
 GO
 
-MERGE dbo.HidrtbDepartamento AS t
+MERGE dbo.RegutbDepartamento AS t
 USING (VALUES
     (3401, 340, N'01', N'ATLÁNTIDA'),
     (3402, 340, N'02', N'CHOLUTECA'),
@@ -99,7 +99,7 @@ WHEN NOT MATCHED THEN INSERT (Depo_Id, Pais_Id, Depo_Code, Depo_Nombre) VALUES (
 GO
 
 -- EC ciudades bloque 1
-MERGE dbo.HidrtbCiudad AS t
+MERGE dbo.RegutbCiudad AS t
 USING (VALUES
     (2012001, N'SAN CRISTÓBAL', 2101, N'2001'),
     (2012002, N'ISABELA', 2101, N'2002'),
@@ -329,7 +329,7 @@ WHEN NOT MATCHED THEN INSERT (Ciu_Id, Ciu_Nombre, Depo_Id, Ciu_Cod) VALUES (s.Ci
 GO
 
 -- HN ciudades bloque 1
-MERGE dbo.HidrtbCiudad AS t
+MERGE dbo.RegutbCiudad AS t
 USING (VALUES
     (3010101, N'LA CEIBA', 3401, N'0101'),
     (3010102, N'EL PORVENIR', 3401, N'0102'),
@@ -588,7 +588,7 @@ WHEN NOT MATCHED THEN INSERT (Ciu_Id, Ciu_Nombre, Depo_Id, Ciu_Cod) VALUES (s.Ci
 GO
 
 -- HN ciudades bloque 2
-MERGE dbo.HidrtbCiudad AS t
+MERGE dbo.RegutbCiudad AS t
 USING (VALUES
     (3161601, N'SANTA BÁRBARA', 3416, N'1601'),
     (3161602, N'ARADA', 3416, N'1602'),

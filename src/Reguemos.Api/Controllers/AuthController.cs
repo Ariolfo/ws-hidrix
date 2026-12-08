@@ -69,6 +69,19 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
+    /// Sugiere un usuario libre a partir del nombre completo.
+    /// </summary>
+    [HttpGet("username-suggestion")]
+    [ProducesResponseType(typeof(ApiResponse<UserNameSuggestionDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<UserNameSuggestionDto>>> SuggestUserName(
+        [FromQuery] string? name,
+        CancellationToken cancellationToken)
+    {
+        var userName = await _identity.SuggestUserNameAsync(name ?? string.Empty, cancellationToken);
+        return Ok(ApiResponse<UserNameSuggestionDto>.Ok(new UserNameSuggestionDto { UserName = userName }));
+    }
+
+    /// <summary>
     /// Inicia sesión con email y contraseña. Devuelve tokens JWT con roles.
     /// </summary>
     [HttpPost("login")]

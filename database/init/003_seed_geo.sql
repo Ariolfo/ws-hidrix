@@ -7,7 +7,7 @@
 USE [dbReguemos];
 GO
 
-MERGE dbo.HidrtbPais AS t
+MERGE dbo.RegutbPais AS t
 USING (VALUES
     (170, N'COLOMBIA', 2),
     (218, N'ECUADOR', 2),

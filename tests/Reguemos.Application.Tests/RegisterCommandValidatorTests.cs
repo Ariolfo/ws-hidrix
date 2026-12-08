@@ -37,6 +37,7 @@ public class RegisterCommandValidatorTests
             Department = "Valle del Cauca",
             City = "Roldanillo",
             ProjectId = 1,
+            UserName = "ana",
         });
 
         result.IsValid.Should().BeTrue();

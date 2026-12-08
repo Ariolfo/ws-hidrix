@@ -25,16 +25,16 @@ public interface IGeoRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>Todos los países (entidades).</summary>
-    Task<IReadOnlyList<HidrtbPais>> ListPaisesAsync(
+    Task<IReadOnlyList<RegutbPais>> ListPaisesAsync(
         CancellationToken cancellationToken = default);
 
     /// <summary>Departamentos de un país (entidades).</summary>
-    Task<IReadOnlyList<HidrtbDepartamento>> ListDepartamentosByPaisIdAsync(
+    Task<IReadOnlyList<RegutbDepartamento>> ListDepartamentosByPaisIdAsync(
         int paisId,
         CancellationToken cancellationToken = default);
 
     /// <summary>Ciudades de un departamento (entidades).</summary>
-    Task<IReadOnlyList<HidrtbCiudad>> ListCiudadesByDepoIdAsync(
+    Task<IReadOnlyList<RegutbCiudad>> ListCiudadesByDepoIdAsync(
         int depoId,
         CancellationToken cancellationToken = default);
 

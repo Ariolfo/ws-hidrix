@@ -1,14 +1,14 @@
 /*
   Metadatos Reguemos por sensor Visualiti (cultivo, finca, CC).
-  Migra desde HidrtbSensor y elimina el inventario SQL de sensores.
+  Migra desde RegutbSensor y elimina el inventario SQL de sensores.
   Autor: AGROSAVIA · Reguemos | 2026-09-15
 */
 USE [dbReguemos];
 GO
 
-IF OBJECT_ID(N'dbo.HidrtbSensorMeta', N'U') IS NULL
+IF OBJECT_ID(N'dbo.RegutbSensorMeta', N'U') IS NULL
 BEGIN
-    CREATE TABLE dbo.HidrtbSensorMeta (
+    CREATE TABLE dbo.RegutbSensorMeta (
         Meta_Id                 INT IDENTITY(1,1) NOT NULL,
         Sens_Nombre             NVARCHAR(50)      NOT NULL,
         Cult_Id                 INT               NULL,
@@ -16,19 +16,19 @@ BEGIN
         Sens_CCEstimado         DECIMAL(5, 2)     NULL,
         Sens_MetodoCC           NVARCHAR(50)      NULL,
         Sens_FechaEstimacionCC  DATETIME2(7)      NULL,
-        Meta_Activo             BIT               NOT NULL CONSTRAINT DF_HidrtbSensorMeta_Activo DEFAULT (1),
-        Meta_FechaCreacion      DATETIME2(7)      NOT NULL CONSTRAINT DF_HidrtbSensorMeta_Creacion DEFAULT (SYSUTCDATETIME()),
-        Meta_FechaActualizacion DATETIME2(7)      NOT NULL CONSTRAINT DF_HidrtbSensorMeta_Actualizacion DEFAULT (SYSUTCDATETIME()),
-        CONSTRAINT PK_HidrtbSensorMeta PRIMARY KEY (Meta_Id),
-        CONSTRAINT UQ_HidrtbSensorMeta_Nombre UNIQUE (Sens_Nombre),
-        CONSTRAINT FK_HidrtbSensorMeta_Cult FOREIGN KEY (Cult_Id) REFERENCES dbo.HidrtbCultivo (Cult_Id)
+        Meta_Activo             BIT               NOT NULL CONSTRAINT DF_RegutbSensorMeta_Activo DEFAULT (1),
+        Meta_FechaCreacion      DATETIME2(7)      NOT NULL CONSTRAINT DF_RegutbSensorMeta_Creacion DEFAULT (SYSUTCDATETIME()),
+        Meta_FechaActualizacion DATETIME2(7)      NOT NULL CONSTRAINT DF_RegutbSensorMeta_Actualizacion DEFAULT (SYSUTCDATETIME()),
+        CONSTRAINT PK_RegutbSensorMeta PRIMARY KEY (Meta_Id),
+        CONSTRAINT UQ_RegutbSensorMeta_Nombre UNIQUE (Sens_Nombre),
+        CONSTRAINT FK_RegutbSensorMeta_Cult FOREIGN KEY (Cult_Id) REFERENCES dbo.RegutbCultivo (Cult_Id)
     );
 END
 GO
 
 /* Migrar cultivo, finca y CC desde el inventario legado (antes de borrarlo). */
-IF OBJECT_ID(N'dbo.HidrtbSensor', N'U') IS NOT NULL
-   AND OBJECT_ID(N'dbo.HidrtbSensorMeta', N'U') IS NOT NULL
+IF OBJECT_ID(N'dbo.RegutbSensor', N'U') IS NOT NULL
+   AND OBJECT_ID(N'dbo.RegutbSensorMeta', N'U') IS NOT NULL
 BEGIN
     ;WITH Src AS (
         SELECT
@@ -45,11 +45,11 @@ BEGIN
                 PARTITION BY UPPER(LTRIM(RTRIM(s.Sens_Nombre)))
                 ORDER BY s.Sens_Activo DESC, s.Sens_Id DESC
             ) AS rn
-        FROM dbo.HidrtbSensor s
+        FROM dbo.RegutbSensor s
         WHERE s.Sens_Nombre IS NOT NULL
           AND LTRIM(RTRIM(s.Sens_Nombre)) <> N''
     )
-    MERGE dbo.HidrtbSensorMeta AS t
+    MERGE dbo.RegutbSensorMeta AS t
     USING (
         SELECT
             Sens_Nombre,
@@ -86,8 +86,8 @@ END
 GO
 
 /* Eliminar inventario SQL de sensores (ya migrado a Meta). */
-IF OBJECT_ID(N'dbo.HidrtbSensor', N'U') IS NOT NULL
+IF OBJECT_ID(N'dbo.RegutbSensor', N'U') IS NOT NULL
 BEGIN
-    DROP TABLE dbo.HidrtbSensor;
+    DROP TABLE dbo.RegutbSensor;
 END
 GO

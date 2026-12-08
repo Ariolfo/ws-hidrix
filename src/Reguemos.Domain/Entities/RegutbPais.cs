@@ -3,7 +3,7 @@ namespace Reguemos.Domain.Entities;
 /// <summary>
 /// Catálogo de países.
 /// </summary>
-public class HidrtbPais
+public class RegutbPais
 {
     /// <summary>Identificador numérico del país.</summary>
     public int PaisId { get; set; }
@@ -30,5 +30,5 @@ public class HidrtbPais
     public string? PaisZonaHoraria { get; set; }
 
     /// <summary>Departamentos asociados al país.</summary>
-    public ICollection<HidrtbDepartamento> Departamentos { get; set; } = new List<HidrtbDepartamento>();
+    public ICollection<RegutbDepartamento> Departamentos { get; set; } = new List<RegutbDepartamento>();
 }

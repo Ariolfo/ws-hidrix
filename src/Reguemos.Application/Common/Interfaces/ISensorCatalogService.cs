@@ -35,7 +35,7 @@ public interface ISensorCatalogService
     /// <summary>Quita la relación (borra cultivo/finca o inactiva el metadato).</summary>
     Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 
-    /// <summary>Guarda CC estimada, método y fecha en HidrtbSensorMeta.</summary>
+    /// <summary>Guarda CC estimada, método y fecha en RegutbSensorMeta.</summary>
     Task<CatalogSensorDto> SaveEstimatedFieldCapacityAsync(
         int id,
         SaveEstimatedFieldCapacityRequest request,

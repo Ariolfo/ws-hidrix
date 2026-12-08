@@ -9,7 +9,7 @@ Incluye **SQL Server** (scripts + Docker) en este mismo repositorio.
 |------|-----|
 | `src/` | Domain, Application, Infrastructure, Api |
 | `tests/` | Pruebas unitarias |
-| `database/` | Scripts T-SQL `Hidrtb*` + `install.sh` |
+| `database/` | Scripts T-SQL `Regutb*` + `install.sh` |
 | `docker-compose.yml` | SQL Server **2019 CU25 (15.0.4355.3)** en puerto **1433** |
 | `.env.example` | Plantilla de secretos (no versionar `.env`) |
 
@@ -17,10 +17,10 @@ Incluye **SQL Server** (scripts + Docker) en este mismo repositorio.
 
 | Proyecto | Rol |
 |----------|-----|
-| **Reguemos.Domain** | Entidades `Hidrtb*` (sin dependencias) |
+| **Reguemos.Domain** | Entidades `Regutb*` (sin dependencias) |
 | **Reguemos.Application** | Casos de uso MediatR, FluentValidation, DTOs, repositorios (contratos) |
 | **Reguemos.Infrastructure** | EF Core SQL Server, repositorios, JWT HS256, Visualiti, geo |
-| **Reguemos.Api** | Controllers `/api/v1`, Swagger, CORS, Serilog → `HidrtbLog` |
+| **Reguemos.Api** | Controllers `/api/v1`, Swagger, CORS, Serilog → `RegutbLog` |
 | **Reguemos.Application.Tests** | Pruebas unitarias |
 
 ## Base de datos (SQL Server)
@@ -132,7 +132,7 @@ dotnet test
 ## Notas
 
 - Inventario de estaciones/sensores: API Visualiti (`/api/devices`, `/sensor`, `/hardware-status`).
-- Metadatos Reguemos: `HidrtbSensorMeta` (cultivo, finca, CC estimada).
+- Metadatos Reguemos: `RegutbSensorMeta` (cultivo, finca, CC estimada).
 - Estaciones: `fin-{slug}` (finca) o `sn-M###` (sensor sin finca).
 - Humedad: `Cont Vol1` → sensor_1, `Cont Vol2` → sensor_2; valor ≤ 1.5 → ×100.
 - Irrigation **no** forma parte de este backend (lógica en la app).
@@ -151,7 +151,7 @@ Recursos objetivo: **Azure SQL Database** + **Azure Container Registry** + **Con
    El `Dockerfile` es multi-stage (.NET 9 SDK → runtime `aspnet:9.0`), corre como
    usuario no-root y expone el puerto **8080** (`ASPNETCORE_URLS=http://+:8080`).
    El contenedor **falla rápido al iniciar** si no puede conectar a la base de
-   datos (el sink de Serilog hacia `HidrtbLog` se inicializa de forma eager),
+   datos (el sink de Serilog hacia `RegutbLog` se inicializa de forma eager),
    así que la BD debe estar accesible y creada antes de arrancar la app.
 
 2. Aprovisionar Azure SQL, ACR, Container Apps Environment y el Container App:

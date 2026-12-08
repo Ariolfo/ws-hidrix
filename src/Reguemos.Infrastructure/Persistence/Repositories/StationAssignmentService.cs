@@ -102,7 +102,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
         }
 
         var now = DateTime.UtcNow;
-        var entity = new HidrtbProyecto
+        var entity = new RegutbProyecto
         {
             ProyNombre = name,
             ProyDescripcion = NormalizeOptional(request.Description),
@@ -344,7 +344,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
             seen.Add(device.Serial);
             metaBySerial.TryGetValue(device.Serial, out var meta);
             linkBySerial.TryGetValue(device.Serial, out var link);
-            HidrtbProyecto? project = null;
+            RegutbProyecto? project = null;
             if (link is not null)
             {
                 projectById.TryGetValue(link.ProyId, out project);
@@ -431,7 +431,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
                 string.Equals(e.SensNombre, serial, StringComparison.OrdinalIgnoreCase));
             if (existing is null)
             {
-                _db.ProyectoEstaciones.Add(new HidrtbProyectoEstacion
+                _db.ProyectoEstaciones.Add(new RegutbProyectoEstacion
                 {
                     ProyId = projectId,
                     SensNombre = serial,
@@ -707,7 +707,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
 
         if (entity is null)
         {
-            entity = new HidrtbUsuarioEstacion
+            entity = new RegutbUsuarioEstacion
             {
                 UsuaId = farmerId,
                 SensNombre = serial,
@@ -730,7 +730,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
         {
             if (meta is null)
             {
-                meta = new HidrtbSensorMeta
+                meta = new RegutbSensorMeta
                 {
                     SensNombre = serial,
                     CultId = assignedCrop,
@@ -870,14 +870,14 @@ public sealed class StationAssignmentService : IStationAssignmentService
         return set.ToList();
     }
 
-    private async Task<HidrtbProyecto> RequireProjectAsync(int projectId, CancellationToken cancellationToken)
+    private async Task<RegutbProyecto> RequireProjectAsync(int projectId, CancellationToken cancellationToken)
     {
         return await _db.Proyectos
             .FirstOrDefaultAsync(p => p.ProyId == projectId && p.ProyActivo, cancellationToken)
             ?? throw new KeyNotFoundException($"No existe el proyecto activo {projectId}.");
     }
 
-    private async Task<HidrtbProyecto> FindProjectAsync(int projectId, CancellationToken cancellationToken)
+    private async Task<RegutbProyecto> FindProjectAsync(int projectId, CancellationToken cancellationToken)
     {
         return await _db.Proyectos
             .FirstOrDefaultAsync(p => p.ProyId == projectId, cancellationToken)
@@ -936,7 +936,7 @@ public sealed class StationAssignmentService : IStationAssignmentService
             : $"Ya existe el proyecto «{name}».";
 
     private static ProjectDto ToProjectDto(
-        HidrtbProyecto p,
+        RegutbProyecto p,
         int stationCount,
         int retainedStationCount = 0) => new()
     {
@@ -956,8 +956,8 @@ public sealed class StationAssignmentService : IStationAssignmentService
 
     private static ProjectStationDto ToProjectStationDto(
         VisualitiDevice device,
-        HidrtbSensorMeta? meta,
-        HidrtbProyecto? project,
+        RegutbSensorMeta? meta,
+        RegutbProyecto? project,
         PhysicalSensor? known)
     {
         return new ProjectStationDto

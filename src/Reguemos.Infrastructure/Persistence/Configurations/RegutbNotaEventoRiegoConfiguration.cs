@@ -4,13 +4,13 @@ using Reguemos.Domain.Entities;
 
 namespace Reguemos.Infrastructure.Persistence.Configurations;
 
-/// <summary>Configuración EF de HidrtbNotaEventoRiego.</summary>
-public class HidrtbNotaEventoRiegoConfiguration : IEntityTypeConfiguration<HidrtbNotaEventoRiego>
+/// <summary>Configuración EF de RegutbNotaEventoRiego.</summary>
+public class RegutbNotaEventoRiegoConfiguration : IEntityTypeConfiguration<RegutbNotaEventoRiego>
 {
     /// <inheritdoc />
-    public void Configure(EntityTypeBuilder<HidrtbNotaEventoRiego> builder)
+    public void Configure(EntityTypeBuilder<RegutbNotaEventoRiego> builder)
     {
-        builder.ToTable("HidrtbNotaEventoRiego", t => t.ExcludeFromMigrations());
+        builder.ToTable("RegutbNotaEventoRiego", t => t.ExcludeFromMigrations());
         builder.HasKey(x => x.EvriId);
         builder.Property(x => x.EvriId).HasColumnName("Evri_Id").ValueGeneratedOnAdd();
         builder.Property(x => x.UsuaId).HasColumnName("Usua_Id").HasMaxLength(450).IsRequired();

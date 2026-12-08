@@ -3,12 +3,12 @@ namespace Reguemos.Domain.Entities;
 /// <summary>
 /// Nota de evento de riego registrada por un usuario cliente.
 /// </summary>
-public class HidrtbNotaEventoRiego
+public class RegutbNotaEventoRiego
 {
     /// <summary>Identificador.</summary>
     public int EvriId { get; set; }
 
-    /// <summary>Usuario (FK HidrtbUsuario).</summary>
+    /// <summary>Usuario (FK RegutbUsuario).</summary>
     public string UsuaId { get; set; } = string.Empty;
 
     /// <summary>Nombre de parcela o lote.</summary>
@@ -45,7 +45,7 @@ public class HidrtbNotaEventoRiego
     public int? CiuId { get; set; }
 
     /// <summary>Ciudad del catálogo.</summary>
-    public HidrtbCiudad? Ciudad { get; set; }
+    public RegutbCiudad? Ciudad { get; set; }
 
     /// <summary>Latitud GPS del lugar (legado).</summary>
     public decimal? EvriLugarLatitud { get; set; }

@@ -4,13 +4,13 @@ using Reguemos.Infrastructure.Identity;
 
 namespace Reguemos.Infrastructure.Persistence.Configurations;
 
-/// <summary>Configuración EF de ApplicationUser mapeada a HidrtbUsuario.</summary>
+/// <summary>Configuración EF de ApplicationUser mapeada a RegutbUsuario.</summary>
 public class ApplicationUserConfiguration : IEntityTypeConfiguration<ApplicationUser>
 {
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
-        builder.ToTable("HidrtbUsuario");
+        builder.ToTable("RegutbUsuario");
         builder.Property(u => u.Id).HasColumnName("Usua_Id");
         builder.Property(u => u.UsuaNombre).HasColumnName("Usua_Nombre").HasMaxLength(150).IsRequired();
         builder.Property(u => u.CiuId).HasColumnName("Ciu_Id");

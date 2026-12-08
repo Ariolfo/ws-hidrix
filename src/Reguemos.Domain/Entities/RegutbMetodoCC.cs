@@ -3,7 +3,7 @@ namespace Reguemos.Domain.Entities;
 /// <summary>
 /// Método para determinar o estimar la capacidad de campo (CC).
 /// </summary>
-public class HidrtbMetodoCC
+public class RegutbMetodoCC
 {
     /// <summary>Identificador.</summary>
     public int MetoId { get; set; }
