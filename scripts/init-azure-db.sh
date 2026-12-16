@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Inicializa el esquema Hidrtb* en una Azure SQL Database ya creada (p.ej. "hidrix").
+# Inicializa el esquema Regutb* en una Azure SQL Database ya creada (p.ej. "reguemos").
 #
 # Los scripts en database/init/*.sql están escritos para SQL Server local con
-# `USE [dbHidrix];` al inicio. Azure SQL Database:
+# `USE [dbReguemos];` al inicio. Azure SQL Database:
 #   - No soporta el statement USE para cambiar/fijar la base de datos.
-#   - Ya tiene el nombre de base que tú le hayas puesto (ej. "hidrix"),
-#     no "dbHidrix".
-# Por eso este script omite 001_create_database.sql y 006_rename_to_dbhidrix.sql
+#   - Ya tiene el nombre de base que tú le hayas puesto (ej. "reguemos"),
+#     no "dbReguemos".
+# Por eso este script omite 001_create_database.sql y 006_rename_to_dbreguemos.sql
 # (crean la BD / ajustan collation; ya existe) y a los demás les quita el bloque
-# `USE [dbHidrix]; / GO` antes de ejecutarlos, conectando directo a la BD destino.
+# `USE [dbReguemos]; / GO` antes de ejecutarlos, conectando directo a la BD destino.
 #
 # Orden:
 #   002..010, 012  -> geo, logs, catálogo, prepara Identity
-#   EF Identity    -> `dotnet ef migrations script --idempotent` (crea HidrtbUsuario, roles, ...)
-#   011            -> HidrtbMetodoCC (después de 012, que la elimina)
-#   013..017       -> tablas con FK a HidrtbUsuario y metadatos de sensor
+#   EF Identity    -> `dotnet ef migrations script --idempotent` (crea RegutbUsuario, roles, ...)
+#   011            -> RegutbMetodoCC (después de 012, que la elimina)
+#   013..017       -> tablas con FK a RegutbUsuario y metadatos de sensor
 #
 # Requiere: sqlcmd (mssql-tools18) y dotnet + dotnet-ef instalados localmente,
 # y una regla de firewall en el SQL server de Azure para tu IP.
@@ -70,7 +70,7 @@ run_sql() {
 run_init_file() {
   local f="$1"
   echo "==> $f"
-  sed -e '/^USE \[dbHidrix\];$/{N;/\nGO$/d}' "$ROOT/database/init/$f" > "$TMP_DIR/$f"
+  sed -e '/^USE \[dbReguemos\];$/{N;/\nGO$/d}' "$ROOT/database/init/$f" > "$TMP_DIR/$f"
   run_sql -i "$TMP_DIR/$f"
 }
 
@@ -104,6 +104,7 @@ if [ "$RESET" -eq 1 ]; then
 fi
 
 for f in \
+  024_renombrar_hidrtb_regutb.sql \
   002_tables.sql \
   003_seed_geo.sql \
   004_seed_colombia_geo_full.sql \
@@ -118,8 +119,8 @@ done
 
 echo "==> Migraciones EF (Identity)"
 dotnet ef migrations script --idempotent \
-  --project "$ROOT/src/Hidrix.Infrastructure" \
-  --startup-project "$ROOT/src/Hidrix.Api" \
+  --project "$ROOT/src/Reguemos.Infrastructure" \
+  --startup-project "$ROOT/src/Reguemos.Api" \
   -o "$TMP_DIR/ef_migrations.sql"
 run_sql -i "$TMP_DIR/ef_migrations.sql"
 
@@ -129,21 +130,29 @@ for f in \
   014_tables_nota_evento_riego.sql \
   015_nota_evento_riego_ciudad.sql \
   016_sensor_cc_estimation.sql \
-  017_sensor_meta.sql; do
+  017_sensor_meta.sql \
+  018_tables_proyecto_asignaciones.sql \
+  019_pais_coordenadas_red_visualiti.sql \
+  020_proyecto_lider_pais.sql \
+  021_proyecto_eliminacion.sql \
+  022_usuario_proyecto.sql \
+  023_auditoria_ingreso.sql \
+  025_usuario_estacion_sensores_logicos.sql \
+  026_proyecto_estacion_sensores_logicos.sql; do
   run_init_file "$f"
 done
 
 echo "==> Verificación"
 run_sql -W -Q "
   SET NOCOUNT ON;
-  SELECT 'Pais' t, COUNT(*) c FROM HidrtbPais
-  UNION ALL SELECT 'Depo', COUNT(*) FROM HidrtbDepartamento
-  UNION ALL SELECT 'Ciu', COUNT(*) FROM HidrtbCiudad
-  UNION ALL SELECT 'Red', COUNT(*) FROM HidrtbRed
-  UNION ALL SELECT 'Cultivo', COUNT(*) FROM HidrtbCultivo
-  UNION ALL SELECT 'MetodoCC', COUNT(*) FROM HidrtbMetodoCC
-  UNION ALL SELECT 'SensorMeta', COUNT(*) FROM HidrtbSensorMeta
-  UNION ALL SELECT 'Usuario', COUNT(*) FROM HidrtbUsuario
+  SELECT 'Pais' t, COUNT(*) c FROM RegutbPais
+  UNION ALL SELECT 'Depo', COUNT(*) FROM RegutbDepartamento
+  UNION ALL SELECT 'Ciu', COUNT(*) FROM RegutbCiudad
+  UNION ALL SELECT 'Red', COUNT(*) FROM RegutbRed
+  UNION ALL SELECT 'Cultivo', COUNT(*) FROM RegutbCultivo
+  UNION ALL SELECT 'MetodoCC', COUNT(*) FROM RegutbMetodoCC
+  UNION ALL SELECT 'SensorMeta', COUNT(*) FROM RegutbSensorMeta
+  UNION ALL SELECT 'Usuario', COUNT(*) FROM RegutbUsuario
   UNION ALL SELECT 'EFMigrations', COUNT(*) FROM __EFMigrationsHistory;"
 
 echo "OK: esquema listo en ${AZ_SQL_DB_NAME}."

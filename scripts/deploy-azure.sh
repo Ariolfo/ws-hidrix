@@ -120,6 +120,25 @@ az acr build \
 
 ACR_SERVER=$(az acr show --name "$AZ_ACR_NAME" --resource-group "$AZ_RESOURCE_GROUP" --query loginServer -o tsv)
 
+# El tag es el short SHA del commit, asi que re-desplegar el mismo commit reusa
+# el mismo tag: `az containerapp update --image` recibiria un string identico al
+# que ya tiene el Container App, no detectaria cambio y NO crearia revision nueva,
+# dejando corriendo la imagen anterior pese a haber publicado una nueva en ACR.
+# Fijar la imagen por digest hace que cada build publique siempre una revision.
+IMAGE_DIGEST=$(az acr repository show-tags \
+  --name "$AZ_ACR_NAME" \
+  --repository "$IMAGE_NAME" \
+  --detail \
+  --query "[?name=='${IMAGE_TAG}'].digest | [0]" \
+  -o tsv)
+if [ -n "$IMAGE_DIGEST" ] && [ "$IMAGE_DIGEST" != "null" ]; then
+  IMAGE_REF="${ACR_SERVER}/${IMAGE_NAME}@${IMAGE_DIGEST}"
+  echo "    digest: $IMAGE_DIGEST"
+else
+  echo "    aviso: no se pudo resolver el digest; se usa el tag $IMAGE_TAG" >&2
+  IMAGE_REF="${ACR_SERVER}/${IMAGE}"
+fi
+
 if ! az extension show --name containerapp &>/dev/null; then
   echo "==> Instalando extensión az containerapp"
   az extension add --name containerapp --upgrade --output none
@@ -146,7 +165,7 @@ if ! az containerapp show --name "$AZ_CONTAINERAPP_NAME" --resource-group "$AZ_R
     --name "$AZ_CONTAINERAPP_NAME" \
     --resource-group "$AZ_RESOURCE_GROUP" \
     --environment "$AZ_CONTAINERAPPS_ENV" \
-    --image "${ACR_SERVER}/${IMAGE}" \
+    --image "$IMAGE_REF" \
     --registry-server "$ACR_SERVER" \
     --target-port 8080 \
     --ingress external \
@@ -185,7 +204,7 @@ else
   az containerapp update \
     --name "$AZ_CONTAINERAPP_NAME" \
     --resource-group "$AZ_RESOURCE_GROUP" \
-    --image "${ACR_SERVER}/${IMAGE}" \
+    --image "$IMAGE_REF" \
     --set-env-vars \
       "ASPNETCORE_ENVIRONMENT=Production" \
       "ConnectionStrings__DefaultConnection=secretref:connection-string" \
