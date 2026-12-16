@@ -5,6 +5,7 @@ using Reguemos.Application.Common.Interfaces;
 using Reguemos.Application.Services;
 using Reguemos.Infrastructure.Identity;
 using Reguemos.Infrastructure.Options;
+using Reguemos.Infrastructure.Persistence;
 
 namespace Reguemos.Infrastructure.Services;
 
@@ -15,13 +16,13 @@ public class IdentityService : IIdentityService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AuthOptions _authOptions;
-    private readonly HidrixDbContext _db;
+    private readonly ReguemosDbContext _db;
 
     /// <summary>Inicializa el servicio.</summary>
     public IdentityService(
         UserManager<ApplicationUser> userManager,
         IOptions<AuthOptions> authOptions,
-        HidrixDbContext db)
+        ReguemosDbContext db)
     {
         _userManager = userManager;
         _authOptions = authOptions.Value;
@@ -244,7 +245,7 @@ public class IdentityService : IIdentityService
             }
         }
 
-        // Las tablas de notas y cálculos tienen FK a HidrtbUsuario sin cascada:
+        // Las tablas de notas y cálculos tienen FK a RegutbUsuario sin cascada:
         // se borran primero, y todo va en una sola transacción.
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
